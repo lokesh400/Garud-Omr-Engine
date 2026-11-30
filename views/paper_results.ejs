@@ -2529,7 +2529,7 @@
 
         <!-- WhatsApp Results Dispatch Modal Dialog -->
         <dialog id="whatsAppModal" class="hard-recheck-dialog" closedby="any" aria-labelledby="whatsAppModalTitle"
-            style="max-width: 580px; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.25);">
+            style="max-width: 640px; width: 95vw; max-height: 90vh; overflow-y: auto; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.25);">
             <div class="recheck-modal-header" style="background: #F0FDF4; border-bottom: 1px solid #BBF7D0; padding: 14px 20px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <div
@@ -2609,6 +2609,40 @@
 
                 <!-- Dynamic Phone Sync Info Banner -->
                 <div id="waSyncInfo" style="display: none; background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; border-radius: 8px; padding: 10px 14px; font-size: 0.81rem; margin-bottom: 14px; line-height: 1.45;"></div>
+
+                <!-- Pending Students in Queue Preview (Names, Roll Numbers & Phones) -->
+                <div id="waPendingStudentsSection" style="display: none; margin-bottom: 14px; border: 1px solid #CBD5E1; background: #FFFFFF; border-radius: 10px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #E2E8F0; gap: 8px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 0.85rem; font-weight: 700; color: #0F172A;">
+                                📋 Pending Students in Sheet (<span id="waPendingCountLabel">0</span>)
+                            </span>
+                            <span id="waPendingStatusBadge" style="font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0;">
+                                Ready to Send
+                            </span>
+                        </div>
+                        <input type="text" id="waPendingSearchInput" placeholder="Filter name / roll / phone..." oninput="filterPendingStudentsList(this.value)"
+                               style="font-size: 0.75rem; padding: 4px 8px; border: 1px solid #CBD5E1; border-radius: 6px; width: 170px; font-family: inherit;">
+                    </div>
+
+                    <!-- Scrollable Student List/Table -->
+                    <div id="waPendingTableScroll" style="max-height: 200px; overflow-y: auto; border: 1px solid #F1F5F9; border-radius: 6px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.77rem; text-align: left;">
+                            <thead>
+                                <tr style="background: #F8FAFC; border-bottom: 1px solid #E2E8F0; position: sticky; top: 0; z-index: 1;">
+                                    <th style="padding: 6px 8px; color: #475569; font-weight: 700; width: 28px;">#</th>
+                                    <th style="padding: 6px 8px; color: #475569; font-weight: 700; width: 90px;">Roll No</th>
+                                    <th style="padding: 6px 8px; color: #475569; font-weight: 700;">Student Name</th>
+                                    <th style="padding: 6px 8px; color: #475569; font-weight: 700; width: 155px;">Parent Mobile</th>
+                                    <th style="padding: 6px 8px; color: #475569; font-weight: 700; text-align: right; width: 75px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="waPendingTableBody">
+                                <!-- Populated dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
                 <!-- Info Box -->
                 <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; line-height: 1.5; color: #334155; margin-bottom: 16px;">
@@ -4495,6 +4529,229 @@
             // WhatsApp Result Dispatch (Dedicated Google Sheet Queue)
             // ==========================================
             let selectedWaMode = 'all';
+            let currentPendingStudents = [];
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function renderPendingStudentsList(students) {
+                const tbody = document.getElementById('waPendingTableBody');
+                const countLabel = document.getElementById('waPendingCountLabel');
+                const statusBadge = document.getElementById('waPendingStatusBadge');
+                if (!tbody) return;
+
+                if (countLabel) countLabel.textContent = students ? students.length : 0;
+
+                if (!students || students.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 16px; color: #64748B;">No students pending in Google Sheet queue.</td></tr>`;
+                    if (statusBadge) {
+                        statusBadge.textContent = 'Queue Empty';
+                        statusBadge.style.background = '#F1F5F9';
+                        statusBadge.style.color = '#64748B';
+                        statusBadge.style.borderColor = '#E2E8F0';
+                    }
+                    return;
+                }
+
+                let missingCount = 0;
+                let updatedCount = 0;
+
+                const rowsHtml = students.map((s, idx) => {
+                    if (!s.hasValidPhone) missingCount++;
+                    if (s.isUpdated) updatedCount++;
+
+                    const rollStr = escapeHtml(s.rollNumber || '');
+                    const nameStr = escapeHtml(s.studentName || '');
+                    const phoneStr = escapeHtml(s.phone || '');
+                    const userIdStr = escapeHtml(s.userId || '');
+
+                    let phoneDisplay = '';
+                    if (s.hasValidPhone) {
+                        phoneDisplay = `<span style="font-family: monospace; font-weight: 700; color: #065F46;">+91 ${phoneStr}</span>`;
+                        if (s.isUpdated) {
+                            phoneDisplay += ` <span style="font-size: 0.65rem; background: #DCFCE7; color: #166534; padding: 1px 5px; border-radius: 4px; font-weight: 700;">DB Synced</span>`;
+                        }
+                    } else {
+                        phoneDisplay = `<span style="color: #DC2626; font-weight: 700; font-size: 0.72rem; background: #FEF2F2; padding: 2px 6px; border-radius: 4px; border: 1px solid #FECACA;">⚠️ Missing Phone</span>`;
+                    }
+
+                    return `
+                    <tr id="pending-row-${rollStr}" data-roll="${rollStr.toLowerCase()}" data-name="${nameStr.toLowerCase()}" data-phone="${phoneStr}" style="border-bottom: 1px solid #F1F5F9;">
+                        <td style="padding: 6px 8px; color: #64748B;">${idx + 1}</td>
+                        <td style="padding: 6px 8px; font-family: monospace; font-weight: 700; color: #0F172A;">${rollStr}</td>
+                        <td style="padding: 6px 8px; font-weight: 600; color: #1E293B;">${nameStr}</td>
+                        <td style="padding: 6px 8px;" id="phone-cell-${rollStr}">${phoneDisplay}</td>
+                        <td style="padding: 6px 8px; text-align: right;" id="action-cell-${rollStr}">
+                            <button type="button" onclick="startEditPendingPhone('${rollStr}', '${phoneStr}', '${userIdStr}')"
+                                    style="background: #F8FAFC; border: 1px solid #CBD5E1; color: #334155; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
+                                ${s.hasValidPhone ? '✏️ Edit' : '+ Add'}
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                tbody.innerHTML = rowsHtml;
+
+                if (statusBadge) {
+                    if (missingCount > 0) {
+                        statusBadge.textContent = `${missingCount} Missing Phone`;
+                        statusBadge.style.background = '#FEF2F2';
+                        statusBadge.style.color = '#B91C1C';
+                        statusBadge.style.borderColor = '#FECACA';
+                    } else if (updatedCount > 0) {
+                        statusBadge.textContent = `${updatedCount} Synced from DB`;
+                        statusBadge.style.background = '#ECFDF5';
+                        statusBadge.style.color = '#065F46';
+                        statusBadge.style.borderColor = '#A7F3D0';
+                    } else {
+                        statusBadge.textContent = 'All Numbers Ready';
+                        statusBadge.style.background = '#ECFDF5';
+                        statusBadge.style.color = '#065F46';
+                        statusBadge.style.borderColor = '#A7F3D0';
+                    }
+                }
+            }
+
+            function filterPendingStudentsList(query) {
+                const q = String(query || '').trim().toLowerCase();
+                const tbody = document.getElementById('waPendingTableBody');
+                if (!tbody) return;
+                const rows = tbody.querySelectorAll('tr');
+                rows.forEach(tr => {
+                    const roll = tr.getAttribute('data-roll') || '';
+                    const name = tr.getAttribute('data-name') || '';
+                    const phone = tr.getAttribute('data-phone') || '';
+                    if (!q || roll.includes(q) || name.includes(q) || phone.includes(q)) {
+                        tr.style.display = '';
+                    } else {
+                        tr.style.display = 'none';
+                    }
+                });
+            }
+
+            function startEditPendingPhone(rollNumber, currentPhone, userId) {
+                const phoneCell = document.getElementById(`phone-cell-${rollNumber}`);
+                const actionCell = document.getElementById(`action-cell-${rollNumber}`);
+                if (!phoneCell || !actionCell) return;
+
+                phoneCell.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 4px;">
+                        <span style="font-family: monospace; font-size: 0.75rem; color: #64748B;">+91</span>
+                        <input type="tel" id="input-phone-${rollNumber}" value="${currentPhone}" maxlength="10" placeholder="10-digit #"
+                               style="width: 105px; padding: 2px 6px; font-size: 0.76rem; border: 1.5px solid #2563EB; border-radius: 4px; font-family: monospace; font-weight: 700; color: #0F172A;"
+                               onkeydown="if(event.key==='Enter') savePendingPhone('${rollNumber}', '${userId}')">
+                    </div>`;
+
+                actionCell.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px;">
+                        <button type="button" id="btn-save-phone-${rollNumber}" onclick="savePendingPhone('${rollNumber}', '${userId}')"
+                                style="background: #16A34A; color: #FFFFFF; border: none; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; cursor: pointer; font-weight: 700;">
+                            Save
+                        </button>
+                        <button type="button" onclick="cancelEditPendingPhone('${rollNumber}')"
+                                style="background: transparent; border: 1px solid #CBD5E1; color: #64748B; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; cursor: pointer;">
+                            ✕
+                        </button>
+                    </div>`;
+
+                setTimeout(() => {
+                    const inp = document.getElementById(`input-phone-${rollNumber}`);
+                    if (inp) {
+                        inp.focus();
+                        inp.select();
+                    }
+                }, 50);
+            }
+
+            function cancelEditPendingPhone(rollNumber) {
+                const student = currentPendingStudents.find(s => String(s.rollNumber || '').trim().toLowerCase() === String(rollNumber).toLowerCase());
+                if (!student) return;
+                renderPendingStudentRow(student);
+            }
+
+            function renderPendingStudentRow(s) {
+                const phoneCell = document.getElementById(`phone-cell-${s.rollNumber}`);
+                const actionCell = document.getElementById(`action-cell-${s.rollNumber}`);
+                if (!phoneCell || !actionCell) return;
+
+                const rollStr = escapeHtml(s.rollNumber || '');
+                const phoneStr = escapeHtml(s.phone || '');
+                const userIdStr = escapeHtml(s.userId || '');
+
+                let phoneDisplay = '';
+                if (s.hasValidPhone) {
+                    phoneDisplay = `<span style="font-family: monospace; font-weight: 700; color: #065F46;">+91 ${phoneStr}</span>`;
+                    if (s.isUpdated) {
+                        phoneDisplay += ` <span style="font-size: 0.65rem; background: #DCFCE7; color: #166534; padding: 1px 5px; border-radius: 4px; font-weight: 700;">DB Synced</span>`;
+                    }
+                } else {
+                    phoneDisplay = `<span style="color: #DC2626; font-weight: 700; font-size: 0.72rem; background: #FEF2F2; padding: 2px 6px; border-radius: 4px; border: 1px solid #FECACA;">⚠️ Missing Phone</span>`;
+                }
+
+                phoneCell.innerHTML = phoneDisplay;
+                actionCell.innerHTML = `
+                    <button type="button" onclick="startEditPendingPhone('${rollStr}', '${phoneStr}', '${userIdStr}')"
+                            style="background: #F8FAFC; border: 1px solid #CBD5E1; color: #334155; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
+                        ${s.hasValidPhone ? '✏️ Edit' : '+ Add'}
+                    </button>`;
+            }
+
+            async function savePendingPhone(rollNumber, userId) {
+                const inp = document.getElementById(`input-phone-${rollNumber}`);
+                const btnSave = document.getElementById(`btn-save-phone-${rollNumber}`);
+                if (!inp) return;
+
+                const rawVal = inp.value.replace(/\D/g, '');
+                const cleanPhone = rawVal.length > 10 ? rawVal.slice(-10) : rawVal;
+
+                if (!cleanPhone || cleanPhone.length !== 10) {
+                    alert('Please enter a valid 10-digit mobile number without +91.');
+                    inp.focus();
+                    return;
+                }
+
+                if (btnSave) {
+                    btnSave.disabled = true;
+                    btnSave.textContent = '...';
+                }
+
+                try {
+                    const res = await fetch(`/api/whatsapp/update-student-phone/${encodeURIComponent(PAPER_ID)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ rollNumber, parentPhone: cleanPhone, userId })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Failed to update phone number.');
+                    }
+
+                    // Update memory state
+                    const student = currentPendingStudents.find(s => String(s.rollNumber || '').trim().toLowerCase() === String(rollNumber).toLowerCase());
+                    if (student) {
+                        student.phone = cleanPhone;
+                        student.hasValidPhone = true;
+                        student.isUpdated = true;
+                    }
+
+                    // Re-render whole list to update badges & statuses
+                    renderPendingStudentsList(currentPendingStudents);
+
+                } catch (err) {
+                    alert('Error saving phone: ' + err.message);
+                    if (btnSave) {
+                        btnSave.disabled = false;
+                        btnSave.textContent = 'Save';
+                    }
+                }
+            }
 
             async function openWhatsAppModal() {
                 const modal = document.getElementById('whatsAppModal');
@@ -4528,6 +4785,9 @@
                         const inQueue = data.inQueueCount || 0;
                         const updated = data.updatedPhonesCount || 0;
                         const missing = data.missingPhonesCount || 0;
+                        currentPendingStudents = data.pendingStudents || [];
+
+                        renderPendingStudentsList(currentPendingStudents);
 
                         if (badge) {
                             if (inQueue > 0) {
@@ -4560,7 +4820,7 @@
                                 syncInfo.style.background = '#FFFBEB';
                                 syncInfo.style.borderColor = '#FDE68A';
                                 syncInfo.style.color = '#92400E';
-                                syncInfo.innerHTML = `⚠️ <strong>Notice:</strong> <strong>${missing}</strong> pending student(s) still do not have a 10-digit mobile number in the system. You can update their numbers in <a href="/users" target="_blank" style="color: #15803D; font-weight: 700; text-decoration: underline;">User Management</a> before dispatching.`;
+                                syncInfo.innerHTML = `⚠️ <strong>Notice:</strong> <strong>${missing}</strong> pending student(s) still do not have a 10-digit mobile number in the system. You can update their numbers in <a href="/users" target="_blank" style="color: #15803D; font-weight: 700; text-decoration: underline;">User Management</a> or click <strong>+ Add</strong> in the list below before dispatching.`;
                             } else {
                                 syncInfo.style.display = 'none';
                             }
@@ -4582,6 +4842,7 @@
                 const radioAll = document.getElementById('waRadioAll');
                 const cardRemaining = document.getElementById('waCardRemaining');
                 const cardAll = document.getElementById('waCardAll');
+                const pendingSection = document.getElementById('waPendingStudentsSection');
 
                 if (mode === 'remaining') {
                     if (radioRemaining) radioRemaining.checked = true;
@@ -4593,6 +4854,9 @@
                         cardAll.style.borderColor = '#E2E8F0';
                         cardAll.style.background = '#FFFFFF';
                     }
+                    if (pendingSection && currentPendingStudents.length > 0) {
+                        pendingSection.style.display = 'block';
+                    }
                 } else {
                     if (radioAll) radioAll.checked = true;
                     if (cardAll) {
@@ -4602,6 +4866,9 @@
                     if (cardRemaining) {
                         cardRemaining.style.borderColor = '#E2E8F0';
                         cardRemaining.style.background = '#FFFFFF';
+                    }
+                    if (pendingSection) {
+                        pendingSection.style.display = 'none';
                     }
                 }
             }

@@ -4,6 +4,7 @@ const crypto = require('crypto');
 
 const Paper = require('../models/Paper');
 const Submission = require('../models/Submission');
+const User = require('../models/User');
 const { requireAdmin, validateIdParam } = require('../middleware/auth');
 const brevoMailPool = require('../utils/brevoMailPool');
 const {
@@ -13,7 +14,8 @@ const {
 } = require('../services/whatsappResultsService');
 const {
     getPaperQueueStatus,
-    enqueueAndTriggerDispatch
+    enqueueAndTriggerDispatch,
+    updateStudentsInSheet
 } = require('../services/whatsappQueueService');
 
 router.param('id', validateIdParam);
@@ -39,6 +41,78 @@ router.get('/queue-status/:id', requireAdmin, async (req, res) => {
     } catch (err) {
         console.error('[WhatsApp Queue Status Error]:', err);
         return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+/**
+ * Step 0.5: Quick update of a student's parent phone directly from the WhatsApp modal
+ * Persists to User collection, Submission, and updates the Google Sheet row immediately.
+ */
+router.post('/update-student-phone/:id', requireAdmin, async (req, res) => {
+    try {
+        const paperId = req.params.id;
+        const { rollNumber, parentPhone, userId } = req.body || {};
+
+        if (!rollNumber && !userId) {
+            return res.status(400).json({ success: false, error: 'Student roll number or user ID required.' });
+        }
+
+        const rawPhone = String(parentPhone || '').replace(/\D/g, '');
+        const cleanPhone = rawPhone.length > 10 ? rawPhone.slice(-10) : rawPhone;
+
+        if (!cleanPhone || cleanPhone.length !== 10) {
+            return res.status(400).json({ success: false, error: 'Please enter a valid 10-digit mobile number without +91.' });
+        }
+
+        // 1. Update User in DB if exists
+        let userDoc = null;
+        if (userId) {
+            userDoc = await User.findById(userId);
+        }
+        if (!userDoc && rollNumber) {
+            userDoc = await User.findOne({
+                $or: [
+                    { rollnumber: String(rollNumber).trim() },
+                    { username: String(rollNumber).trim().toLowerCase() }
+                ]
+            });
+        }
+
+        if (userDoc) {
+            userDoc.parentPhone = cleanPhone;
+            await userDoc.save();
+        }
+
+        // 2. Also update Submission if exists
+        if (rollNumber) {
+            await Submission.updateMany({
+                paper_id: paperId,
+                $or: [
+                    { rollnumber: String(rollNumber).trim() },
+                    { rollNumber: String(rollNumber).trim() }
+                ]
+            }, { $set: { parentPhone: cleanPhone } });
+        }
+
+        // 3. Immediately update the row in Google Sheet
+        try {
+            await updateStudentsInSheet(paperId, [{
+                rollNumber: String(rollNumber).trim(),
+                parentPhone: cleanPhone
+            }]);
+        } catch (sheetErr) {
+            console.warn(`[WhatsApp Modal] Sheet phone update notice: ${sheetErr.message}`);
+        }
+
+        return res.json({
+            success: true,
+            rollNumber,
+            parentPhone: cleanPhone,
+            message: `Parent mobile number for Roll ${rollNumber} updated to ${cleanPhone}.`
+        });
+    } catch (err) {
+        console.error('[WhatsApp Update Student Phone Error]:', err);
+        return res.status(500).json({ success: false, error: err.message || 'Could not update phone.' });
     }
 });
 

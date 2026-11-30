@@ -482,6 +482,7 @@ async function getPaperQueueStatus(paperId) {
     let updatedPhonesCount = 0;
     let missingPhonesCount = 0;
     let readyPhonesCount = 0;
+    const pendingStudents = [];
 
     if (pendingCount > 0 && Array.isArray(sheetStatus.rows)) {
         const rolls = sheetStatus.rows.map(r => String(r.rollNumber || '').trim()).filter(Boolean);
@@ -490,28 +491,47 @@ async function getPaperQueueStatus(paperId) {
                 { rollnumber: { $in: rolls } },
                 { username: { $in: rolls.map(r => r.toLowerCase()) } }
             ]
-        }, 'rollnumber username parentPhone').lean();
+        }, 'rollnumber username fullName parentPhone').lean();
 
-        const phoneMap = {};
+        const userMap = {};
         users.forEach(u => {
             const p = String(u.parentPhone || '').replace(/\D/g, '');
-            if (u.rollnumber) phoneMap[String(u.rollnumber).trim().toLowerCase()] = p;
-            if (u.username) phoneMap[String(u.username).trim().toLowerCase()] = p;
+            const info = { phone: p, id: String(u._id), name: u.fullName || '' };
+            if (u.rollnumber) userMap[String(u.rollnumber).trim().toLowerCase()] = info;
+            if (u.username) userMap[String(u.username).trim().toLowerCase()] = info;
         });
 
-        sheetStatus.rows.forEach(r => {
-            const roll = String(r.rollNumber || '').trim().toLowerCase();
+        sheetStatus.rows.forEach((r, idx) => {
+            const roll = String(r.rollNumber || '').trim();
+            const lowRoll = roll.toLowerCase();
             const sheetP = String(r.parentPhone || '').replace(/\D/g, '');
-            const dbP = phoneMap[roll] || '';
+            const userInfo = userMap[lowRoll] || { phone: '', id: null, name: '' };
+            const dbP = userInfo.phone || '';
 
-            if (dbP && dbP.length >= 10 && dbP !== sheetP) {
+            const isUpdated = Boolean(dbP && dbP.length >= 10 && dbP !== sheetP);
+            const finalPhone = (dbP && dbP.length >= 10) ? dbP : sheetP;
+            const hasValidPhone = Boolean(finalPhone && finalPhone.length >= 10);
+
+            if (isUpdated) {
                 updatedPhonesCount++;
             }
-            if ((dbP && dbP.length >= 10) || (sheetP && sheetP.length >= 10)) {
+            if (hasValidPhone) {
                 readyPhonesCount++;
             } else {
                 missingPhonesCount++;
             }
+
+            pendingStudents.push({
+                index: idx + 1,
+                rollNumber: roll,
+                studentName: r.studentName || userInfo.name || `Roll ${roll}`,
+                sheetPhone: sheetP,
+                dbPhone: dbP,
+                phone: finalPhone,
+                hasValidPhone,
+                isUpdated,
+                userId: userInfo.id
+            });
         });
     }
 
@@ -524,6 +544,7 @@ async function getPaperQueueStatus(paperId) {
         updatedPhonesCount,
         missingPhonesCount,
         readyPhonesCount,
+        pendingStudents,
         sheetConfigured: Boolean(getQueueSheetUrl())
     };
 }
