@@ -37,6 +37,11 @@ const userSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  phone: {
+    type: String,
+    trim: true,
+    default: ''
+  },
   resetPasswordOtp: {
     type: String,
     default: null

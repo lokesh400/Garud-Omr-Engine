@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const passport = require('passport');
 const User = require('../models/User');
 const brevoMailPool = require('../utils/brevoMailPool');
+const { postSignedToWhatsAppServer } = require('../services/whatsappResultsService');
 const {
     loginLimiter,
     forgotPasswordLimiter,
@@ -30,6 +31,29 @@ function maskEmail(email) {
         masked = local + '**';
     }
     return `${masked}@${domain}`;
+}
+
+function maskPhone(phone) {
+    if (!phone || typeof phone !== 'string') return '';
+    const digits = phone.replace(/\D/g, '');
+    if (!digits) return '';
+    const last4 = digits.slice(-4);
+    if (digits.length >= 10) {
+        return `+91 ••••••${last4}`;
+    }
+    return `••••••${last4}`;
+}
+
+function sanitizeIndianPhone(phone) {
+    if (!phone || typeof phone !== 'string') return '';
+    let digits = phone.replace(/\D/g, '');
+    if (digits.startsWith('91') && digits.length === 12) {
+        digits = digits.slice(2);
+    }
+    if (digits.length === 10) {
+        return digits;
+    }
+    return '';
 }
 
 // Public Cloud Uptime & Health Check Endpoints (Bypasses auth/session)
