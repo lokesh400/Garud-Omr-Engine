@@ -104,17 +104,20 @@ router.post('/login', loginLimiter.middleware((req) => {
         const isStaff = (user.role === 'admin' || user.role === 'teacher');
         if (isStaff) {
             const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
-            const userPhone = (user.phone && user.phone.trim()) || (user.parentPhone && user.parentPhone.trim()) || '';
+            const backendPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
 
             // Store pending 2FA state in session (user is NOT authenticated yet)
+            // Mobile numbers are strictly read from the backend database/env - NEVER user input!
             req.session.pending2FA = {
                 userId: user._id.toString(),
                 username: user.username,
                 fullName: user.fullName || user.username,
                 role: user.role,
                 email: targetEmail,
-                phone: userPhone,
-                channel: null,
+                phone: backendPhone,
+                hasPhone: Boolean(backendPhone),
+                hasEmail: Boolean(targetEmail),
+                channel: backendPhone ? 'whatsapp' : 'email',
                 otpSent: false,
                 returnTo: savedReturnTo
             };
@@ -152,6 +155,8 @@ router.get('/login/2fa', (req, res) => {
         pending.otpSent = false;
     }
     const isStepSelect = !pending.otpSent;
+    const hasPhone = Boolean(pending.phone);
+    const hasEmail = Boolean(pending.email);
 
     res.render('two_factor', {
         step: isStepSelect ? 'select' : 'verify',
@@ -159,9 +164,11 @@ router.get('/login/2fa', (req, res) => {
         message: req.query.message || null,
         maskedEmail: maskEmail(pending.email),
         email: pending.email || '',
+        hasEmail,
         maskedPhone: maskPhone(pending.phone),
         phone: pending.phone || '',
-        channel: pending.channel || 'whatsapp',
+        hasPhone,
+        channel: pending.channel || (hasPhone ? 'whatsapp' : 'email'),
         role: pending.role,
         username: pending.username,
         fullName: pending.fullName || pending.username
@@ -193,26 +200,21 @@ router.post('/login/2fa/send', twoFactorLimiter.middleware((req) => req.ip || (r
             return res.redirect('/login/2fa?error=' + encodeURIComponent(`Please wait ${waitSec} second(s) before requesting another code.`));
         }
 
-        let targetPhone = '';
+        // STRICT SECURITY: Phone numbers are exclusively read from the backend database/env.
+        // User inputs are NEVER accepted for phone numbers during 2FA login.
+        const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
+
         if (channel === 'whatsapp') {
-            const inputPhone = String(req.body.phone || '').trim();
-            targetPhone = sanitizeIndianPhone(inputPhone) || sanitizeIndianPhone(pending.phone) || sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone);
-
             if (!targetPhone) {
-                return res.redirect('/login/2fa?error=' + encodeURIComponent('Please enter a valid 10-digit mobile number for WhatsApp delivery.'));
-            }
-
-            // Save phone to user if updated or newly provided
-            if (user.phone !== targetPhone) {
-                user.phone = targetPhone;
-                if (!user.parentPhone) user.parentPhone = targetPhone;
+                return res.redirect('/login/2fa?error=' + encodeURIComponent('No verified mobile number is registered in the backend for this account. You must select Gmail to receive your verification code.'));
             }
             pending.phone = targetPhone;
+            pending.hasPhone = true;
         }
 
         const targetEmail = (user.email && user.email.trim()) || pending.email || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
         if (channel === 'email' && !targetEmail) {
-            return res.redirect('/login/2fa?error=' + encodeURIComponent('No registered email address found for your account. Please select WhatsApp or contact the administrator.'));
+            return res.redirect('/login/2fa?error=' + encodeURIComponent('No registered email address found for your account. Please contact the administrator.'));
         }
 
         // Generate secure 6-digit OTP
@@ -256,8 +258,8 @@ router.post('/login/2fa/send', twoFactorLimiter.middleware((req) => req.ip || (r
         pending.channel = channel;
 
         const sentNotice = channel === 'whatsapp'
-            ? `Verification code sent to WhatsApp (${maskPhone(targetPhone)}).`
-            : `Verification code sent to Gmail (${maskEmail(targetEmail)}).`;
+            ? `Verification code sent to registered WhatsApp (${maskPhone(targetPhone)}).`
+            : `Verification code sent to registered Gmail (${maskEmail(targetEmail)}).`;
 
         return res.redirect('/login/2fa?message=' + encodeURIComponent(sentNotice));
 
@@ -505,7 +507,8 @@ router.get('/register', (req, res) => {
 });
 
 // ============================================================
-// FORGOT & RESET PASSWORD VIA BREVO MAIL OTP
+// FORGOT & RESET PASSWORD VIA BREVO MAIL OR WHATSAPP OTP
+// (WhatsApp delivery is exclusively supported for Admin & Teacher)
 // ============================================================
 router.get('/forgot-password', (req, res) => {
     if (req.isAuthenticated && req.isAuthenticated() && req.user) {
@@ -514,22 +517,27 @@ router.get('/forgot-password', (req, res) => {
     res.render('forgot_password', {
         error: req.query.error || null,
         message: req.query.message || null,
-        identifier: req.query.identifier || ''
+        identifier: req.query.identifier || '',
+        channel: req.query.channel || 'email'
     });
 });
 
 router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip || (req.socket && req.socket.remoteAddress) || 'unknown', (req, res, msg) => {
     return res.status(429).render('forgot_password', {
         error: msg,
-        identifier: req.body && req.body.identifier ? String(req.body.identifier) : ''
+        identifier: req.body && req.body.identifier ? String(req.body.identifier) : '',
+        channel: req.body && req.body.channel ? String(req.body.channel) : 'email'
     });
 }), async (req, res) => {
     try {
         const identifier = String((req.body && req.body.identifier) || '').trim();
+        const channel = String((req.body && req.body.channel) || 'email').trim().toLowerCase();
+
         if (!identifier) {
             return res.render('forgot_password', {
                 error: 'Please enter your student roll number or username.',
-                identifier: ''
+                identifier: '',
+                channel
             });
         }
 
@@ -545,15 +553,41 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
         if (!user) {
             return res.render('forgot_password', {
                 error: 'No account found matching this roll number or username. Please check and try again.',
-                identifier
+                identifier,
+                channel
             });
         }
 
-        if (!user.email || !user.email.trim()) {
-            return res.render('forgot_password', {
-                error: 'No mailing address in your account. Please ask your administrator to add one.',
-                identifier
-            });
+        // WhatsApp Password Reset OTP is strictly restricted to Staff (Admin or Teacher)
+        if (channel === 'whatsapp') {
+            const isStaff = (user.role === 'admin' || user.role === 'teacher');
+            if (!isStaff) {
+                return res.render('forgot_password', {
+                    error: 'WhatsApp OTP delivery is restricted to Staff (Admin & Teacher) accounts only. Students must use Registered Email.',
+                    identifier,
+                    channel: 'email'
+                });
+            }
+
+            // Backend registered phone check
+            const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
+            if (!targetPhone) {
+                return res.render('forgot_password', {
+                    error: 'No mobile number is registered in the backend for this staff account. Please select Registered Email or contact an administrator.',
+                    identifier,
+                    channel: 'email'
+                });
+            }
+        } else {
+            // Email delivery validation
+            const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+            if (!targetEmail) {
+                return res.render('forgot_password', {
+                    error: 'No registered email address found on your account. Please ask your administrator to link an email.',
+                    identifier,
+                    channel: 'email'
+                });
+            }
         }
 
         // Account-level cooldown: 60 seconds between OTP generation requests
@@ -561,7 +595,8 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
             const waitSec = Math.ceil((60 * 1000 - (Date.now() - new Date(user.resetPasswordLastRequestedAt).getTime())) / 1000);
             return res.render('forgot_password', {
                 error: `An OTP was recently generated. Please wait ${waitSec} second(s) before requesting another.`,
-                identifier
+                identifier,
+                channel
             });
         }
 
@@ -573,48 +608,75 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
         user.resetPasswordLastRequestedAt = new Date();
         await user.save();
 
-        // Mask email for display: e.g. j***@gmail.com
-        const parts = user.email.split('@');
-        const userPart = parts[0] || '';
-        const domainPart = parts[1] || '';
-        const maskedUserPart = userPart.length <= 2
-            ? userPart[0] + '*'
-            : userPart[0] + '*'.repeat(Math.min(userPart.length - 2, 5)) + userPart[userPart.length - 1];
-        const maskedEmail = `${maskedUserPart}@${domainPart}`;
+        if (channel === 'whatsapp') {
+            const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
+            const roleLabel = user.role === 'admin' ? 'Administrator' : 'Teacher';
+            const waText = `🦅 *Garud Classes • Password Reset*\n\nHello *${user.fullName || user.username}*,\n\nYour password reset verification code for the OMR Portal is:\n\n🔐 *${otp}*\n\n⏱️ Valid for: *10 minutes*\n🛡️ Role: *${roleLabel}*\n\n⚠️ *DO NOT share this code with anyone.* If you did not request this, please secure your account immediately.`;
 
-        // Send OTP via Brevo multi-account pool
-        try {
-            await brevoMailPool.sendOtpEmail({
-                toEmail: user.email,
-                toName: user.fullName || user.username,
-                otp,
-                expiresMinutes: 10
+            try {
+                await postSignedToWhatsAppServer('/send', {
+                    to: targetPhone,
+                    message: waText
+                });
+            } catch (waErr) {
+                console.error(`[Forgot Password] WhatsApp dispatch failed: ${waErr.message}`);
+                return res.render('forgot_password', {
+                    error: `Could not send WhatsApp message: ${waErr.message}. Please try selecting Registered Email instead.`,
+                    identifier,
+                    channel: 'email'
+                });
+            }
+
+            return res.render('reset_password', {
+                identifier: user.username,
+                channel: 'whatsapp',
+                maskedPhone: maskPhone(targetPhone),
+                maskedEmail: '',
+                error: null,
+                message: `OTP sent successfully to your registered WhatsApp (${maskPhone(targetPhone)}). Please enter it below.`
             });
-        } catch (mailErr) {
-            console.warn(`[Forgot Password] Brevo mail pool notice: ${mailErr.message}`);
-            console.log(`[AUTH OTP DEV FALLBACK] Generated OTP for @${user.username} (${user.email}): ${otp}`);
+        } else {
+            const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+            try {
+                await brevoMailPool.sendOtpEmail({
+                    toEmail: targetEmail,
+                    toName: user.fullName || user.username,
+                    otp,
+                    expiresMinutes: 10
+                });
+            } catch (mailErr) {
+                console.warn(`[Forgot Password] Brevo mail pool notice: ${mailErr.message}`);
+                console.log(`[AUTH OTP DEV FALLBACK] Generated OTP for @${user.username} (${targetEmail}): ${otp}`);
+            }
+
+            return res.render('reset_password', {
+                identifier: user.username,
+                channel: 'email',
+                maskedEmail: maskEmail(targetEmail),
+                maskedPhone: '',
+                error: null,
+                message: `OTP sent successfully to your registered email (${maskEmail(targetEmail)}). Please check your inbox or spam folder.`
+            });
         }
 
-        return res.render('reset_password', {
-            identifier: user.username,
-            maskedEmail,
-            error: null,
-            message: `OTP sent successfully to your registered email (${maskedEmail}). Please check your inbox or spam folder.`
-        });
     } catch (err) {
         console.error('Error initiating password reset:', err);
         return res.render('forgot_password', {
             error: 'An error occurred while processing your request: ' + err.message,
-            identifier: req.body ? req.body.identifier : ''
+            identifier: req.body ? req.body.identifier : '',
+            channel: req.body ? req.body.channel : 'email'
         });
     }
 });
 
 router.get('/reset-password', (req, res) => {
     const identifier = req.query.identifier || '';
+    const channel = req.query.channel || 'email';
     res.render('reset_password', {
         identifier,
+        channel,
         maskedEmail: req.query.email || '',
+        maskedPhone: req.query.phone || '',
         error: req.query.error || null,
         message: req.query.message || null
     });
@@ -624,42 +686,54 @@ router.post('/reset-password', resetPasswordLimiter.middleware((req) => req.ip |
     return res.status(429).render('reset_password', {
         error: msg,
         identifier: req.body && req.body.identifier ? String(req.body.identifier) : '',
-        maskedEmail: req.body && req.body.maskedEmail ? String(req.body.maskedEmail) : ''
+        channel: req.body && req.body.channel ? String(req.body.channel) : 'email',
+        maskedEmail: req.body && req.body.maskedEmail ? String(req.body.maskedEmail) : '',
+        maskedPhone: req.body && req.body.maskedPhone ? String(req.body.maskedPhone) : ''
     });
 }), async (req, res) => {
     try {
         const identifier = String((req.body && req.body.identifier) || '').trim();
+        const channel = String((req.body && req.body.channel) || 'email').trim().toLowerCase();
         const otp = String((req.body && req.body.otp) || '').trim();
         const password = String((req.body && req.body.password) || '');
         const confirmPassword = String((req.body && req.body.confirmPassword) || '');
         const maskedEmail = String((req.body && req.body.maskedEmail) || '');
+        const maskedPhone = String((req.body && req.body.maskedPhone) || '');
 
         if (!identifier) {
             return res.render('reset_password', {
                 error: 'Missing account identifier. Please request a new OTP.',
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
         if (!otp || otp.length !== 6) {
             return res.render('reset_password', {
                 error: 'Please enter a valid 6-digit OTP code.',
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
         if (!password || password.length < 6) {
             return res.render('reset_password', {
                 error: 'New password must be at least 6 characters long.',
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
         if (password !== confirmPassword) {
             return res.render('reset_password', {
                 error: 'Passwords do not match. Please re-enter both fields.',
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
 
@@ -676,7 +750,9 @@ router.post('/reset-password', resetPasswordLimiter.middleware((req) => req.ip |
             return res.render('reset_password', {
                 error: 'No active password reset request found. Please request a new OTP.',
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
 
@@ -688,7 +764,9 @@ router.post('/reset-password', resetPasswordLimiter.middleware((req) => req.ip |
             return res.render('reset_password', {
                 error: 'The OTP code has expired. Please request a new OTP.',
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
 
@@ -709,14 +787,18 @@ router.post('/reset-password', resetPasswordLimiter.middleware((req) => req.ip |
                 return res.render('reset_password', {
                     error: 'Too many incorrect OTP attempts. For your security, this OTP has been invalidated. Please request a new OTP.',
                     identifier,
-                    maskedEmail
+                    channel,
+                    maskedEmail,
+                    maskedPhone
                 });
             }
             await user.save();
             return res.render('reset_password', {
-                error: `Invalid OTP code. ${remaining} attempt(s) remaining. Please check your email and try again.`,
+                error: `Invalid OTP code. ${remaining} attempt(s) remaining. Please check your verification message and try again.`,
                 identifier,
-                maskedEmail
+                channel,
+                maskedEmail,
+                maskedPhone
             });
         }
 
@@ -727,14 +809,16 @@ router.post('/reset-password', resetPasswordLimiter.middleware((req) => req.ip |
         user.resetPasswordOtpAttempts = 0;
         await user.save();
 
-        console.log(`[Auth] Password reset successfully via OTP for user @${user.username}.`);
+        console.log(`[Auth] Password reset successfully via OTP (${channel}) for user @${user.username}.`);
         return res.redirect('/login?message=' + encodeURIComponent('Your password has been reset successfully! Please sign in with your new password.'));
     } catch (err) {
         console.error('Error verifying OTP and resetting password:', err);
         return res.render('reset_password', {
             error: 'Could not reset password: ' + err.message,
             identifier: req.body ? req.body.identifier : '',
-            maskedEmail: req.body ? req.body.maskedEmail : ''
+            channel: req.body ? req.body.channel : 'email',
+            maskedEmail: req.body ? req.body.maskedEmail : '',
+            maskedPhone: req.body ? req.body.maskedPhone : ''
         });
     }
 });
