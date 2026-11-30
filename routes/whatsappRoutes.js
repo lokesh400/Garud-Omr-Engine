@@ -11,6 +11,10 @@ const {
     getJobStatus,
     cancelJob
 } = require('../services/whatsappResultsService');
+const {
+    getPaperQueueStatus,
+    enqueueAndTriggerDispatch
+} = require('../services/whatsappQueueService');
 
 router.param('id', validateIdParam);
 
@@ -25,11 +29,27 @@ function maskEmail(email) {
 }
 
 /**
+ * Step 0: Check current Queue Status in Google Sheet & evaluated count for this paper
+ */
+router.get('/queue-status/:id', requireAdmin, async (req, res) => {
+    try {
+        const paperId = req.params.id;
+        const status = await getPaperQueueStatus(paperId);
+        return res.json(status);
+    } catch (err) {
+        console.error('[WhatsApp Queue Status Error]:', err);
+        return res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+/**
  * Step 1: Request 6-digit OTP sent to the logged-in administrator's email
  */
 router.post('/request-otp/:id', requireAdmin, async (req, res) => {
     try {
         const paperId = req.params.id;
+        const mode = (req.body && req.body.mode === 'remaining') ? 'remaining' : 'all';
+
         const paper = await Paper.findById(paperId) || await Paper.findOne({ _id: decodeURIComponent(paperId) });
         if (!paper) {
             return res.status(404).json({ success: false, error: 'Paper not found.' });
@@ -65,10 +85,11 @@ router.post('/request-otp/:id', requireAdmin, async (req, res) => {
         const otp = crypto.randomInt(100000, 1000000).toString();
         const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
 
-        // Store OTP hash and metadata in admin session (expires in 10 minutes)
+        // Store OTP hash, mode and metadata in admin session (expires in 10 minutes)
         req.session.whatsappDispatchOtp = {
             hash: otpHash,
             paperId: String(paper._id),
+            mode: mode,
             expiresAt: Date.now() + 10 * 60 * 1000,
             attempts: 0
         };
@@ -81,6 +102,7 @@ router.post('/request-otp/:id', requireAdmin, async (req, res) => {
             otp: otp,
             paperTitle: paper.title,
             totalStudents: submissionCount,
+            mode: mode,
             expiresMinutes: 10
         });
 
@@ -88,6 +110,7 @@ router.post('/request-otp/:id', requireAdmin, async (req, res) => {
             success: true,
             message: `Verification OTP sent to ${maskEmail(destEmail)}.`,
             emailHint: maskEmail(destEmail),
+            mode: mode,
             totalStudents: submissionCount
         });
     } catch (err) {
@@ -100,7 +123,7 @@ router.post('/request-otp/:id', requireAdmin, async (req, res) => {
 });
 
 /**
- * Step 2: Verify OTP and trigger background WhatsApp result dispatch
+ * Step 2: Verify OTP and enqueue to Google Sheet & trigger WhatsApp Server (Non-blocking)
  */
 router.post('/verify-and-dispatch/:id', requireAdmin, async (req, res) => {
     try {
@@ -164,23 +187,33 @@ router.post('/verify-and-dispatch/:id', requireAdmin, async (req, res) => {
             });
         }
 
+        // Determine mode from request or session
+        const mode = (req.body && req.body.mode) || sessionOtp.mode || 'all';
+
         // Single-use guarantee: Invalidate OTP immediately
         delete req.session.whatsappDispatchOtp;
 
-        // Start background dispatch job
-        const job = await startWhatsAppDispatchJob(paper._id, req.user);
+        // Save records to dedicated Google Sheet and trigger WhatsApp Server worker (NON-BLOCKING)
+        const dispatchResult = await enqueueAndTriggerDispatch({
+            paperId: paper._id,
+            mode,
+            initiatorUser: req.user
+        });
 
         return res.json({
             success: true,
-            jobId: job.id,
-            total: job.total,
-            message: `Dispatch job initialized for ${job.total} students.`
+            mode: dispatchResult.mode,
+            paperTitle: dispatchResult.paperTitle,
+            enqueuedCount: dispatchResult.enqueuedCount,
+            totalRemaining: dispatchResult.totalRemaining,
+            triggerSuccess: dispatchResult.triggerSuccess,
+            message: dispatchResult.message
         });
     } catch (err) {
         console.error('[WhatsApp Verify & Dispatch Error]:', err);
         return res.status(500).json({
             success: false,
-            error: err.message || 'Failed to start dispatch job.'
+            error: err.message || 'Failed to enqueue dispatch job.'
         });
     }
 });

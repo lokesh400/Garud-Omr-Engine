@@ -2529,12 +2529,12 @@
 
         <!-- WhatsApp Results Dispatch Modal Dialog -->
         <dialog id="whatsAppModal" class="hard-recheck-dialog" closedby="any" aria-labelledby="whatsAppModalTitle"
-            style="max-width: 540px;">
-            <div class="recheck-modal-header" style="background: #F0FDF4; border-bottom: 1px solid #BBF7D0;">
-                <div style="display: flex; align-items: center; gap: 10px;">
+            style="max-width: 580px; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.25);">
+            <div class="recheck-modal-header" style="background: #F0FDF4; border-bottom: 1px solid #BBF7D0; padding: 14px 20px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
                     <div
-                        style="width: 34px; height: 34px; border-radius: 8px; background: #25D366; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        style="width: 38px; height: 38px; border-radius: 10px; background: #25D366; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path
                                 d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z">
@@ -2543,11 +2543,11 @@
                     </div>
                     <div>
                         <h3 id="whatsAppModalTitle"
-                            style="font-size: 1.05rem; font-weight: 700; margin: 0; color: #14532D;">
-                            Send WhatsApp Results
+                            style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #14532D;">
+                            Send WhatsApp Scorecards
                         </h3>
                         <div style="font-size: 0.78rem; color: #166534; font-weight: 500;">
-                            Automated &middot; Anti-Ban Delay &middot; Email OTP Protected
+                            Google Sheet Queue &middot; Anti-Ban Jitter &middot; Non-Blocking Background Dispatch
                         </div>
                     </div>
                 </div>
@@ -2561,150 +2561,156 @@
                 </button>
             </div>
 
-            <!-- Step 1: Initial Confirmation & Send OTP -->
-            <div id="waStep1" class="recheck-modal-body">
-                <div
-                    style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 0.85rem; line-height: 1.5;">
-                    <div><strong>Paper:</strong>
-                        <%= paper.title %>
-                    </div>
-                    <div><strong>Evaluated Students:</strong>
-                        <%= results.length %> Copies
-                    </div>
-                    <div style="margin-top: 4px; color: #15803D; font-weight: 600;">
-                        📱 Destination: Sent directly to each student's registered <strong>Parent Phone</strong>.
-                    </div>
-                    <div style="margin-top: 2px; color: #166534; font-weight: 500;">
-                        ✓ Safe humanized jitter: 4 to 8s delay between messages to protect WhatsApp from spam bans.
-                    </div>
-                    <div style="color: #475569; font-size: 0.8rem; margin-top: 4px;">
-                        🔒 Tamper-proof HMAC-SHA256 encrypted communication between portals.
+            <!-- Step 1: Select Dispatch Mode (Two Clear Options) -->
+            <div id="waStep1" class="recheck-modal-body" style="padding: 20px;">
+                <div style="margin-bottom: 14px;">
+                    <label style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">
+                        Select Dispatch Target:
+                    </label>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">
+                        Choose whether to resume sending to remaining students or initiate a fresh mass dispatch to everyone.
                     </div>
                 </div>
 
-                <div style="font-size: 0.84rem; color: var(--text-body); line-height: 1.45;">
-                    To ensure zero tampering and authorize mass message dispatch from Garud Classes' WhatsApp number, a
-                    <strong>6-digit verification code</strong> will be sent to your administrator email.
+                <!-- Option Cards -->
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+                    <!-- Option A: Remaining Students -->
+                    <label id="waCardRemaining" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 2px solid #E2E8F0; border-radius: 10px; cursor: pointer; transition: all 0.2s; background: #FFFFFF;">
+                        <input type="radio" name="waDispatchMode" value="remaining" id="waRadioRemaining" onchange="updateWaModeSelection()" style="margin-top: 4px; accent-color: #25D366;">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
+                                <strong style="font-size: 0.92rem; color: #0F172A;">Send to Remaining Students Only</strong>
+                                <span id="waRemainingBadge" style="font-size: 0.74rem; font-weight: 700; background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 999px; border: 1px solid #FDE68A;">
+                                    Checking Sheet...
+                                </span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #475569; line-height: 1.4;">
+                                Only dispatches to students still pending in the dedicated Google Sheet queue. Safe resume if sending was stopped midway.
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- Option B: All Evaluated Students -->
+                    <label id="waCardAll" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 2px solid #25D366; border-radius: 10px; cursor: pointer; transition: all 0.2s; background: #F0FDF4;">
+                        <input type="radio" name="waDispatchMode" value="all" id="waRadioAll" checked onchange="updateWaModeSelection()" style="margin-top: 4px; accent-color: #25D366;">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
+                                <strong style="font-size: 0.92rem; color: #0F172A;">Send to All Evaluated Students</strong>
+                                <span style="font-size: 0.74rem; font-weight: 700; background: #DCFCE7; color: #15803D; padding: 2px 8px; border-radius: 999px; border: 1px solid #BBF7D0;">
+                                    <%= results.length %> Total Copies
+                                </span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #475569; line-height: 1.4;">
+                                Fresh mass dispatch. Re-populates the dedicated Google Sheet queue with all evaluated students on file.
+                            </div>
+                        </div>
+                    </label>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
-                    <button type="button" class="btn btn-secondary btn-sm"
-                        onclick="closeWhatsAppModal()">Cancel</button>
+                <!-- Info Box -->
+                <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; line-height: 1.5; color: #334155; margin-bottom: 16px;">
+                    <div>📱 <strong>Destination:</strong> Student's registered Parent Phone (auto +91 prefix).</div>
+                    <div>🛡️ <strong>Zero Admin Blocking:</strong> Records are saved to Google Sheet; you are free to continue working immediately.</div>
+                    <div>🔒 <strong>Security:</strong> A 6-digit verification code will be sent to your administrator email.</div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="closeWhatsAppModal()">Cancel</button>
                     <button type="button" class="btn btn-sm" id="waBtnSendOtp" onclick="requestWhatsAppOtp()"
-                        style="background: #25D366; color: #FFFFFF; border-color: #20BA5A; font-weight: 600; padding: 6px 14px;">
-                        📧 Send Verification OTP
+                        style="background: #25D366; color: #FFFFFF; border-color: #20BA5A; font-weight: 600; padding: 7px 16px;">
+                        📧 Continue &amp; Send OTP
                     </button>
                 </div>
             </div>
 
             <!-- Step 2: OTP Verification Input -->
-            <div id="waStep2" class="recheck-modal-body" style="display: none;">
-                <div style="text-align: center; margin-bottom: 8px;">
-                    <div style="font-size: 0.88rem; color: var(--text-main); font-weight: 600;">
-                        Verification OTP Sent!
+            <div id="waStep2" class="recheck-modal-body" style="display: none; padding: 20px;">
+                <div style="text-align: center; margin-bottom: 12px;">
+                    <div style="font-size: 0.95rem; color: var(--text-main); font-weight: 700;">
+                        Security Verification Required
                     </div>
-                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
-                        Check your inbox at <strong id="waEmailHintText" style="color: #2563EB;">admin email</strong>
-                        (valid for 10 mins).
+                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">
+                        Target: <strong id="waSelectedModeDisplay" style="color: #15803D;">All Students</strong> &middot; 
+                        OTP sent to <strong id="waEmailHintText" style="color: #2563EB;">admin email</strong>
                     </div>
                 </div>
 
-                <div style="text-align: center; margin: 12px 0;">
+                <div style="text-align: center; margin: 16px 0;">
                     <input type="text" id="waOtpInput" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code"
                         placeholder="------"
-                        style="font-size: 1.8rem; font-weight: 800; letter-spacing: 12px; text-align: center; width: 220px; padding: 8px 12px; border: 2px solid #CBD5E1; border-radius: 8px; font-family: 'JetBrains Mono', monospace; outline: none; transition: border-color 0.2s;"
+                        style="font-size: 1.9rem; font-weight: 800; letter-spacing: 12px; text-align: center; width: 230px; padding: 8px 14px; border: 2px solid #CBD5E1; border-radius: 8px; font-family: 'JetBrains Mono', monospace; outline: none; transition: border-color 0.2s;"
                         onfocus="this.style.borderColor='#25D366';" onblur="this.style.borderColor='#CBD5E1';"
                         onkeyup="if(event.key==='Enter') submitWhatsAppOtp();">
                     <div id="waOtpError"
-                        style="color: #DC2626; font-size: 0.82rem; margin-top: 6px; font-weight: 600; display: none;">
+                        style="color: #DC2626; font-size: 0.82rem; margin-top: 8px; font-weight: 600; display: none;">
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                    <button type="button" class="btn btn-sm" onclick="requestWhatsAppOtp()" id="waBtnResend"
-                        style="background: transparent; border: none; color: #2563EB; font-size: 0.8rem; text-decoration: underline; cursor: pointer; padding: 0;">
-                        Resend Code
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                    <button type="button" class="btn btn-sm" onclick="backToWaStep1()"
+                        style="background: transparent; border: none; color: #64748B; font-size: 0.82rem; text-decoration: underline; cursor: pointer; padding: 0;">
+                        &larr; Back to Options
                     </button>
-                    <div style="display: flex; gap: 8px;">
-                        <button type="button" class="btn btn-secondary btn-sm"
-                            onclick="closeWhatsAppModal()">Cancel</button>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="btn btn-sm" onclick="requestWhatsAppOtp()" id="waBtnResend"
+                            style="background: transparent; border: none; color: #2563EB; font-size: 0.8rem; text-decoration: underline; cursor: pointer; padding: 0;">
+                            Resend Code
+                        </button>
                         <button type="button" class="btn btn-sm" id="waBtnVerify" onclick="submitWhatsAppOtp()"
-                            style="background: #25D366; color: #FFFFFF; border-color: #20BA5A; font-weight: 600; padding: 6px 14px;">
-                            ✓ Verify &amp; Start Dispatch
+                            style="background: #25D366; color: #FFFFFF; border-color: #20BA5A; font-weight: 600; padding: 7px 16px;">
+                            ✓ Verify &amp; Enqueue
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Step 3: Live Dispatch Progress -->
-            <div id="waStep3" class="recheck-modal-body" style="display: none;">
-                <div>
-                    <div class="recheck-progress-track">
-                        <div id="waProgressBar" class="recheck-progress-fill"
-                            style="background: linear-gradient(90deg, #25D366, #059669);"></div>
+            <!-- Step 3: Instant Non-Blocking Confirmation -->
+            <div id="waStep3" class="recheck-modal-body" style="display: none; padding: 24px 20px; text-align: center;">
+                <div style="width: 56px; height: 56px; border-radius: 50%; background: #DCFCE7; color: #16A34A; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 12px auto; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.2);">
+                    ✓
+                </div>
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: #14532D; margin-bottom: 6px;">
+                    Dispatch Enqueued Successfully!
+                </h3>
+                <p style="font-size: 0.85rem; color: #475569; margin-bottom: 18px; line-height: 1.5;">
+                    Student records are securely saved to your dedicated Google Sheet queue. The WhatsApp Server background worker has been triggered to dispatch messages.
+                </p>
+
+                <!-- Status Card -->
+                <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; text-align: left; margin-bottom: 18px; font-size: 0.83rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span style="color: #64748B;">Dispatch Mode:</span>
+                        <strong id="waResultMode" style="color: #0F172A;">All Students</strong>
                     </div>
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 0.82rem; font-weight: 600;">
-                        <span id="waProgressCount" style="color: var(--text-main);">0 / <%= results.length %></span>
-                        <span id="waProgressPercent" style="color: #059669; font-family: monospace;">0%</span>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span style="color: #64748B;">Enqueued in Sheet:</span>
+                        <strong id="waResultCount" style="color: #15803D;">0 Students</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748B;">Background Worker:</span>
+                        <strong style="color: #2563EB;">Active (Removing rows on send)</strong>
                     </div>
                 </div>
 
-                <div class="recheck-status-card" id="waStatusCard">
-                    <div class="recheck-spinner" id="waSpinner" style="border-top-color: #25D366;"></div>
-                    <div id="waCurrentStatus" style="font-size: 0.84rem; font-weight: 500; color: var(--text-body);">
-                        Initializing dispatch engine...
-                    </div>
+                <!-- Non-blocking Banner -->
+                <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; color: #166534; line-height: 1.5; margin-bottom: 20px; text-align: left;">
+                    🎉 <strong>You are NOT blocked!</strong> You can safely close this modal, scan papers, or navigate anywhere. The WhatsApp server runs in the background and removes each student from the Google Sheet as their scorecard is delivered.
                 </div>
 
-                <!-- Metric Badges Row -->
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: -4px;">
-                    <div
-                        style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 6px; padding: 6px; text-align: center;">
-                        <div style="font-size: 0.68rem; text-transform: uppercase; font-weight: 700; color: #166534;">
-                            Sent</div>
-                        <div id="waStatSent"
-                            style="font-size: 1.1rem; font-weight: 800; color: #15803D; font-family: monospace;">0</div>
-                    </div>
-                    <div
-                        style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 6px; text-align: center;">
-                        <div style="font-size: 0.68rem; text-transform: uppercase; font-weight: 700; color: #92400E;">
-                            Skipped (No Parent Phone)</div>
-                        <div id="waStatSkipped"
-                            style="font-size: 1.1rem; font-weight: 800; color: #B45309; font-family: monospace;">0</div>
-                    </div>
-                    <div
-                        style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 6px; padding: 6px; text-align: center;">
-                        <div style="font-size: 0.68rem; text-transform: uppercase; font-weight: 700; color: #991B1B;">
-                            Failed</div>
-                        <div id="waStatFailed"
-                            style="font-size: 1.1rem; font-weight: 800; color: #DC2626; font-family: monospace;">0</div>
-                    </div>
-                </div>
-
-                <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-main); margin-bottom: -4px;">
-                    Live Dispatch Log
-                </div>
-                <div class="recheck-log-box" id="waLogBox" style="max-height: 160px;">
-                    <div style="padding: 10px; font-size: 0.8rem; color: var(--text-muted); text-align: center;">
-                        Connecting to WhatsApp dispatch service...
-                    </div>
+                <div style="display: flex; justify-content: center; gap: 10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="closeWhatsAppModal()">
+                        Close Window
+                    </button>
+                    <a id="waBtnOpenServer" href="https://whatsapp.garudclasses.com" target="_blank" class="btn btn-sm"
+                        style="background: #25D366; color: #FFF; font-weight: 600; text-decoration: none; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+                        📋 View Queue Portal &rarr;
+                    </a>
                 </div>
             </div>
 
-            <div class="recheck-modal-footer">
+            <div class="recheck-modal-footer" id="waFooterBar">
                 <div id="waFooterNote" style="font-size: 0.77rem; color: var(--text-muted);">
-                    Rate-limited: 4-8s delay prevents WhatsApp number blocking.
-                </div>
-                <div id="waFooterActions">
-                    <button type="button" class="btn btn-secondary btn-sm" id="waBtnCancelJob"
-                        onclick="cancelWhatsAppJob()" style="display: none; color: #DC2626; border-color: #FECACA;">
-                        Cancel Dispatch
-                    </button>
-                    <button type="button" class="btn btn-sm" id="waBtnFinish" onclick="closeWhatsAppModal()"
-                        style="display: none; background: #25D366; color: #FFF; font-weight: 600;">
-                        Done
-                    </button>
+                    Anti-ban protection: 4-8s jitter delay between student scorecards.
                 </div>
             </div>
         </dialog>
@@ -4483,49 +4489,103 @@
             }
 
             // ==========================================
-            // WhatsApp Result Dispatch (OTP & Live Poll)
+            // WhatsApp Result Dispatch (Dedicated Google Sheet Queue)
             // ==========================================
-            let activeWaJobId = null;
-            let waPollTimer = null;
+            let selectedWaMode = 'all';
 
-            function openWhatsAppModal() {
+            async function openWhatsAppModal() {
                 const modal = document.getElementById('whatsAppModal');
                 if (!modal) return;
 
-                // Reset modal to Step 1
+                // Reset to Step 1
                 document.getElementById('waStep1').style.display = 'block';
                 document.getElementById('waStep2').style.display = 'none';
                 document.getElementById('waStep3').style.display = 'none';
 
-                const btnSendOtp = document.getElementById('waBtnSendOtp');
-                if (btnSendOtp) {
-                    btnSendOtp.disabled = false;
-                    btnSendOtp.textContent = '📧 Send Verification OTP';
-                }
+                const errBox = document.getElementById('waOtpError');
+                if (errBox) errBox.style.display = 'none';
 
                 const otpInput = document.getElementById('waOtpInput');
                 if (otpInput) otpInput.value = '';
 
-                const errBox = document.getElementById('waOtpError');
-                if (errBox) {
-                    errBox.style.display = 'none';
-                    errBox.textContent = '';
+                // Query Queue Status from Google Sheet
+                const badge = document.getElementById('waRemainingBadge');
+                if (badge) {
+                    badge.textContent = 'Checking sheet...';
+                    badge.style.background = '#FEF3C7';
+                    badge.style.color = '#92400E';
                 }
 
-                document.getElementById('waBtnCancelJob').style.display = 'none';
-                document.getElementById('waBtnFinish').style.display = 'none';
-
                 modal.showModal();
+
+                try {
+                    const res = await fetch(`/api/whatsapp/queue-status/${encodeURIComponent(PAPER_ID)}`);
+                    const data = await res.json();
+                    if (data && data.success) {
+                        const inQueue = data.inQueueCount || 0;
+                        if (badge) {
+                            if (inQueue > 0) {
+                                badge.textContent = `${inQueue} Pending in Sheet`;
+                                badge.style.background = '#FEF3C7';
+                                badge.style.color = '#92400E';
+                                setWaMode('remaining');
+                            } else {
+                                badge.textContent = '0 in Queue (Empty)';
+                                badge.style.background = '#F1F5F9';
+                                badge.style.color = '#64748B';
+                                setWaMode('all');
+                            }
+                        }
+                    }
+                } catch (e) {
+                    if (badge) badge.textContent = 'Queue Ready';
+                }
             }
 
             function closeWhatsAppModal() {
                 const modal = document.getElementById('whatsAppModal');
-                if (!modal) return;
-                if (waPollTimer) {
-                    clearInterval(waPollTimer);
-                    waPollTimer = null;
+                if (modal) modal.close();
+            }
+
+            function setWaMode(mode) {
+                selectedWaMode = mode;
+                const radioRemaining = document.getElementById('waRadioRemaining');
+                const radioAll = document.getElementById('waRadioAll');
+                const cardRemaining = document.getElementById('waCardRemaining');
+                const cardAll = document.getElementById('waCardAll');
+
+                if (mode === 'remaining') {
+                    if (radioRemaining) radioRemaining.checked = true;
+                    if (cardRemaining) {
+                        cardRemaining.style.borderColor = '#25D366';
+                        cardRemaining.style.background = '#F0FDF4';
+                    }
+                    if (cardAll) {
+                        cardAll.style.borderColor = '#E2E8F0';
+                        cardAll.style.background = '#FFFFFF';
+                    }
+                } else {
+                    if (radioAll) radioAll.checked = true;
+                    if (cardAll) {
+                        cardAll.style.borderColor = '#25D366';
+                        cardAll.style.background = '#F0FDF4';
+                    }
+                    if (cardRemaining) {
+                        cardRemaining.style.borderColor = '#E2E8F0';
+                        cardRemaining.style.background = '#FFFFFF';
+                    }
                 }
-                modal.close();
+            }
+
+            function updateWaModeSelection() {
+                const val = document.querySelector('input[name="waDispatchMode"]:checked')?.value || 'all';
+                setWaMode(val);
+            }
+
+            function backToWaStep1() {
+                document.getElementById('waStep1').style.display = 'block';
+                document.getElementById('waStep2').style.display = 'none';
+                document.getElementById('waStep3').style.display = 'none';
             }
 
             async function requestWhatsAppOtp() {
@@ -4540,10 +4600,13 @@
                     btnResend.textContent = 'Sending...';
                 }
 
+                const mode = document.querySelector('input[name="waDispatchMode"]:checked')?.value || selectedWaMode || 'all';
+
                 try {
                     const res = await fetch(`/api/whatsapp/request-otp/${encodeURIComponent(PAPER_ID)}`, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' }
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ mode })
                     });
                     const data = await res.json();
 
@@ -4551,10 +4614,16 @@
                         throw new Error(data.error || 'Failed to send verification OTP.');
                     }
 
-                    // Move to Step 2: OTP Input
+                    // Move to Step 2
                     document.getElementById('waStep1').style.display = 'none';
                     document.getElementById('waStep2').style.display = 'block';
                     document.getElementById('waStep3').style.display = 'none';
+
+                    const modeDisplay = document.getElementById('waSelectedModeDisplay');
+                    if (modeDisplay) {
+                        modeDisplay.textContent = (mode === 'remaining') ? 'Remaining Students Only' : 'All Evaluated Students';
+                        modeDisplay.style.color = (mode === 'remaining') ? '#92400E' : '#15803D';
+                    }
 
                     const emailHint = document.getElementById('waEmailHintText');
                     if (emailHint && data.emailHint) {
@@ -4574,7 +4643,7 @@
                 } finally {
                     if (btn) {
                         btn.disabled = false;
-                        btn.textContent = '📧 Send Verification OTP';
+                        btn.textContent = '📧 Continue & Send OTP';
                     }
                     if (btnResend) {
                         btnResend.disabled = false;
@@ -4600,14 +4669,16 @@
                 if (errBox) errBox.style.display = 'none';
                 if (btnVerify) {
                     btnVerify.disabled = true;
-                    btnVerify.textContent = 'Verifying...';
+                    btnVerify.textContent = 'Verifying & Enqueueing...';
                 }
+
+                const mode = document.querySelector('input[name="waDispatchMode"]:checked')?.value || selectedWaMode || 'all';
 
                 try {
                     const res = await fetch(`/api/whatsapp/verify-and-dispatch/${encodeURIComponent(PAPER_ID)}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ otp })
+                        body: JSON.stringify({ otp, mode })
                     });
                     const data = await res.json();
 
@@ -4615,29 +4686,20 @@
                         throw new Error(data.error || 'Verification failed.');
                     }
 
-                    // Move to Step 3: Progress Tracker
-                    activeWaJobId = data.jobId;
+                    // Move to Step 3: Instant Non-blocking Success!
                     document.getElementById('waStep1').style.display = 'none';
                     document.getElementById('waStep2').style.display = 'none';
                     document.getElementById('waStep3').style.display = 'block';
 
-                    document.getElementById('waBtnCancelJob').style.display = 'inline-block';
-                    document.getElementById('waBtnFinish').style.display = 'none';
+                    const resMode = document.getElementById('waResultMode');
+                    if (resMode) {
+                        resMode.textContent = (data.mode === 'remaining') ? 'Remaining Students Only' : 'All Students';
+                    }
 
-                    updateWaProgressDisplay({
-                        total: data.total || 0,
-                        sent: 0,
-                        skipped: 0,
-                        failed: 0,
-                        status: 'running',
-                        currentStudent: null,
-                        logs: ['Starting WhatsApp dispatch engine...']
-                    });
-
-                    // Start polling job status every 2 seconds
-                    if (waPollTimer) clearInterval(waPollTimer);
-                    waPollTimer = setInterval(pollWhatsAppJobStatus, 2000);
-                    pollWhatsAppJobStatus(); // Immediate first poll
+                    const resCount = document.getElementById('waResultCount');
+                    if (resCount) {
+                        resCount.textContent = `${data.enqueuedCount || 0} Student(s)`;
+                    }
                 } catch (err) {
                     if (errBox) {
                         errBox.style.display = 'block';
@@ -4646,116 +4708,10 @@
                 } finally {
                     if (btnVerify) {
                         btnVerify.disabled = false;
-                        btnVerify.textContent = '✓ Verify & Start Dispatch';
+                        btnVerify.textContent = '✓ Verify & Enqueue';
                     }
                 }
-            }
-
-            async function pollWhatsAppJobStatus() {
-                if (!activeWaJobId) return;
-
-                try {
-                    const res = await fetch(`/api/whatsapp/job-status/${encodeURIComponent(activeWaJobId)}`);
-                    const data = await res.json();
-
-                    if (!res.ok || !data.success || !data.job) {
-                        return;
-                    }
-
-                    const job = data.job;
-                    updateWaProgressDisplay(job);
-
-                    if (job.status === 'completed' || job.status === 'cancelled' || job.status === 'failed') {
-                        if (waPollTimer) {
-                            clearInterval(waPollTimer);
-                            waPollTimer = null;
-                        }
-
-                        document.getElementById('waBtnCancelJob').style.display = 'none';
-                        document.getElementById('waBtnFinish').style.display = 'inline-block';
-
-                        const spinner = document.getElementById('waSpinner');
-                        if (spinner) spinner.style.display = 'none';
-
-                        const statusCard = document.getElementById('waStatusCard');
-                        if (statusCard) {
-                            if (job.status === 'completed') {
-                                statusCard.style.background = '#F0FDF4';
-                                statusCard.style.borderColor = '#86EFAC';
-                                document.getElementById('waCurrentStatus').innerHTML = '<strong>✓ Dispatch Completed!</strong> All students processed successfully.';
-                            } else if (job.status === 'cancelled') {
-                                statusCard.style.background = '#FFFBEB';
-                                statusCard.style.borderColor = '#FDE68A';
-                                document.getElementById('waCurrentStatus').innerHTML = '<strong>⛔ Dispatch Cancelled</strong> by administrator.';
-                            } else {
-                                statusCard.style.background = '#FEF2F2';
-                                statusCard.style.borderColor = '#FECACA';
-                                document.getElementById('waCurrentStatus').innerHTML = '<strong>✗ Dispatch Terminated:</strong> Encountered error.';
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('[WhatsApp Poll Warning]:', e.message);
-                }
-            }
-
-            function updateWaProgressDisplay(job) {
-                const total = job.total || 1;
-                const processed = (job.sent || 0) + (job.skipped || 0) + (job.failed || 0);
-                const pct = Math.min(100, Math.round((processed / total) * 100));
-
-                const bar = document.getElementById('waProgressBar');
-                if (bar) bar.style.width = pct + '%';
-
-                const countEl = document.getElementById('waProgressCount');
-                if (countEl) countEl.textContent = `${processed} / ${total} Students`;
-
-                const pctEl = document.getElementById('waProgressPercent');
-                if (pctEl) pctEl.textContent = pct + '%';
-
-                const statSent = document.getElementById('waStatSent');
-                if (statSent) statSent.textContent = job.sent || 0;
-
-                const statSkipped = document.getElementById('waStatSkipped');
-                if (statSkipped) statSkipped.textContent = job.skipped || 0;
-
-                const statFailed = document.getElementById('waStatFailed');
-                if (statFailed) statFailed.textContent = job.failed || 0;
-
-                if (job.status === 'running') {
-                    if (job.currentStudent) {
-                        const s = job.currentStudent;
-                        const delayNote = s.delaySeconds ? ` &middot; Anti-ban delay (${s.delaySeconds}s)` : '';
-                        document.getElementById('waCurrentStatus').innerHTML = `Sending to Parent of <strong>${escapeClientHtml(s.name)}</strong> (Roll: ${escapeClientHtml(s.roll)}) ${delayNote}...`;
-                    } else {
-                        document.getElementById('waCurrentStatus').textContent = `Processing students (${processed} of ${total})...`;
-                    }
-                }
-
-                if (Array.isArray(job.logs) && job.logs.length > 0) {
-                    const logBox = document.getElementById('waLogBox');
-                    if (logBox) {
-                        logBox.innerHTML = job.logs.map(line => {
-                            let color = '#334155';
-                            if (line.startsWith('✓')) color = '#15803D';
-                            else if (line.startsWith('✗')) color = '#DC2626';
-                            else if (line.startsWith('⚠️')) color = '#B45309';
-                            else if (line.startsWith('🏁') || line.startsWith('⛔')) color = '#1E293B';
-                            return `<div style="padding: 4px 6px; font-size: 0.8rem; color: ${color}; font-family: monospace; border-bottom: 1px solid #F1F5F9;">${escapeClientHtml(line)}</div>`;
-                        }).join('');
-                        logBox.scrollTop = logBox.scrollHeight;
-                    }
-                }
-            }
-
-            async function cancelWhatsAppJob() {
-                if (!activeWaJobId) return;
-                if (!confirm('Cancel the remaining WhatsApp message dispatches?')) return;
-
-                try {
-                    await fetch(`/api/whatsapp/cancel-job/${encodeURIComponent(activeWaJobId)}`, { method: 'POST' });
-                    document.getElementById('waCurrentStatus').textContent = 'Cancelling job...';
-                } catch (e) {
+            } catch (e) {
                     alert('Could not cancel job: ' + e.message);
                 }
             }

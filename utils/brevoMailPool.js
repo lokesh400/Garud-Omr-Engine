@@ -210,8 +210,9 @@ class BrevoMailPool {
     /**
      * Sends WhatsApp Result Dispatch Authorization OTP email to administrator
      */
-    async sendDispatchOtpEmail({ toEmail, toName, otp, paperTitle, totalStudents, expiresMinutes = 10 }) {
-        const subject = `🔐 Authorization OTP: Send WhatsApp Results • ${paperTitle || 'OMR Exam'}`;
+    async sendDispatchOtpEmail({ toEmail, toName, otp, paperTitle, totalStudents, mode = 'all', expiresMinutes = 10 }) {
+        const modeLabel = mode === 'remaining' ? 'Remaining Students Only' : 'All Evaluated Students';
+        const subject = `🔐 Authorization OTP: Send WhatsApp Results (${modeLabel}) • ${paperTitle || 'OMR Exam'}`;
         const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -224,6 +225,7 @@ class BrevoMailPool {
     .title { font-size: 18px; font-weight: 700; color: #0F172A; margin: 0 0 12px 0; }
     .text { font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 16px 0; }
     .paper-info { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 13px; color: #334155; }
+    .mode-badge { display: inline-block; background: ${mode === 'remaining' ? '#FFFBEB' : '#F0FDF4'}; border: 1px solid ${mode === 'remaining' ? '#FDE68A' : '#BBF7D0'}; color: ${mode === 'remaining' ? '#92400E' : '#15803D'}; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
     .otp-box { background: #F0FDF4; border: 2px dashed #86EFAC; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0; }
     .otp-code { font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #15803D; font-family: 'Courier New', Courier, monospace; }
     .warning { font-size: 12px; color: #9A3412; background: #FFF7ED; border-left: 3px solid #F97316; border-radius: 4px; padding: 10px 14px; margin-top: 20px; }
@@ -235,14 +237,16 @@ class BrevoMailPool {
     <div class="brand">
       <span>🦅 Garud Classes OMR</span>
     </div>
+    <span class="mode-badge">Target: ${escapeHtml(modeLabel)}</span>
     <h2 class="title">WhatsApp Result Dispatch Authorization</h2>
     <p class="text">Hello <strong>${escapeHtml(toName || 'Admin')}</strong>,</p>
-    <p class="text">A request was made from your session to send OMR evaluation scorecards via WhatsApp to students.</p>
+    <p class="text">A request was made from your session to send OMR evaluation scorecards via WhatsApp.</p>
 
     <div class="paper-info">
       <div><strong>Paper:</strong> ${escapeHtml(paperTitle)}</div>
-      <div><strong>Total Evaluated Copies:</strong> ${totalStudents}</div>
-      <div><strong>Security:</strong> HMAC-SHA256 Encrypted Portal Link</div>
+      <div><strong>Dispatch Mode:</strong> ${escapeHtml(modeLabel)}</div>
+      <div><strong>Target Students:</strong> ${totalStudents}</div>
+      <div><strong>Queue Engine:</strong> Dedicated Google Sheet Asynchronous Queue</div>
     </div>
 
     <div class="otp-box">
@@ -250,7 +254,7 @@ class BrevoMailPool {
       <div class="otp-code">${otp}</div>
     </div>
 
-    <p class="text" style="font-size: 13px;">This code will expire in <strong>${expiresMinutes} minutes</strong>. It authorizes automated dispatch with anti-blocking intervals.</p>
+    <p class="text" style="font-size: 13px;">This code will expire in <strong>${expiresMinutes} minutes</strong>. Upon verification, student records are enqueued and processed non-blocking in the background.</p>
 
     <div class="warning">
       <strong>⚠️ Important Notice:</strong> If you did not initiate this dispatch request, do not share or enter this code. Your WhatsApp account remains secure.
@@ -264,7 +268,7 @@ class BrevoMailPool {
 </html>
         `;
 
-        const textContent = `Your Garud Classes WhatsApp result dispatch OTP for "${paperTitle}" (${totalStudents} students) is: ${otp}. Valid for ${expiresMinutes} minutes.`;
+        const textContent = `Your Garud Classes WhatsApp result dispatch OTP for "${paperTitle}" (${modeLabel}, ${totalStudents} students) is: ${otp}. Valid for ${expiresMinutes} minutes.`;
 
         return this.sendEmail({
             toEmail,
