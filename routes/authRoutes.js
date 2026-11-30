@@ -515,6 +515,7 @@ router.get('/forgot-password', (req, res) => {
         return res.redirect((req.user.role === 'admin' || req.user.role === 'teacher') ? '/' : '/student');
     }
     res.render('forgot_password', {
+        step: 1,
         error: req.query.error || null,
         message: req.query.message || null,
         identifier: req.query.identifier || '',
@@ -522,8 +523,76 @@ router.get('/forgot-password', (req, res) => {
     });
 });
 
+router.post('/forgot-password/check', forgotPasswordLimiter.middleware((req) => req.ip || (req.socket && req.socket.remoteAddress) || 'unknown', (req, res, msg) => {
+    return res.status(429).json({ success: false, error: msg });
+}), async (req, res) => {
+    try {
+        const identifier = String((req.body && req.body.identifier) || '').trim();
+        if (!identifier) {
+            return res.status(400).json({ success: false, error: 'Please enter your student roll number or username.' });
+        }
+
+        const user = await User.findOne({
+            $or: [
+                { rollnumber: identifier },
+                { rollnumber: identifier.toUpperCase() },
+                { username: identifier.toLowerCase() },
+                { email: identifier.toLowerCase() }
+            ]
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                error: 'No account found matching this roll number or username. Please check and try again.'
+            });
+        }
+
+        const isStaff = (user.role === 'admin' || user.role === 'teacher');
+        if (!isStaff) {
+            return res.json({
+                success: true,
+                isStaff: false,
+                role: user.role || 'student',
+                username: user.username
+            });
+        }
+
+        const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+        const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
+
+        return res.json({
+            success: true,
+            isStaff: true,
+            role: user.role,
+            username: user.username,
+            hasEmail: !!targetEmail,
+            maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
+            hasPhone: !!targetPhone,
+            maskedPhone: targetPhone ? maskPhone(targetPhone) : ''
+        });
+    } catch (err) {
+        console.error('Error checking account for password reset:', err);
+        return res.status(500).json({
+            success: false,
+            error: 'Unable to check account. Please try again later.'
+        });
+    }
+});
+
 router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip || (req.socket && req.socket.remoteAddress) || 'unknown', (req, res, msg) => {
+    const isResend = !!(req.body && req.body.isResend);
+    if (isResend) {
+        return res.status(429).render('reset_password', {
+            error: msg,
+            identifier: req.body && req.body.identifier ? String(req.body.identifier) : '',
+            channel: req.body && req.body.channel ? String(req.body.channel) : 'email',
+            maskedEmail: '',
+            maskedPhone: ''
+        });
+    }
     return res.status(429).render('forgot_password', {
+        step: 1,
         error: msg,
         identifier: req.body && req.body.identifier ? String(req.body.identifier) : '',
         channel: req.body && req.body.channel ? String(req.body.channel) : 'email'
@@ -531,13 +600,15 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
 }), async (req, res) => {
     try {
         const identifier = String((req.body && req.body.identifier) || '').trim();
-        const channel = String((req.body && req.body.channel) || 'email').trim().toLowerCase();
+        const rawChannel = req.body && req.body.channel ? String(req.body.channel).trim().toLowerCase() : '';
+        const isResend = !!(req.body && req.body.isResend);
 
         if (!identifier) {
             return res.render('forgot_password', {
+                step: 1,
                 error: 'Please enter your student roll number or username.',
                 identifier: '',
-                channel
+                channel: 'email'
             });
         }
 
@@ -552,17 +623,39 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
 
         if (!user) {
             return res.render('forgot_password', {
+                step: 1,
                 error: 'No account found matching this roll number or username. Please check and try again.',
                 identifier,
-                channel
+                channel: 'email'
             });
         }
 
+        const isStaff = (user.role === 'admin' || user.role === 'teacher');
+        const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+        const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
+
+        // If staff and no channel selected yet (e.g. non-JS / SSR fallback on Step 1)
+        if (isStaff && !rawChannel) {
+            return res.render('forgot_password', {
+                step: 2,
+                role: user.role,
+                identifier: user.username,
+                channel: targetPhone ? 'whatsapp' : 'email',
+                maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
+                maskedPhone: targetPhone ? maskPhone(targetPhone) : '',
+                error: null,
+                message: null
+            });
+        }
+
+        // Determine effective channel
+        let channel = rawChannel || 'email';
+
         // WhatsApp Password Reset OTP is strictly restricted to Staff (Admin or Teacher)
         if (channel === 'whatsapp') {
-            const isStaff = (user.role === 'admin' || user.role === 'teacher');
             if (!isStaff) {
                 return res.render('forgot_password', {
+                    step: 1,
                     error: 'WhatsApp OTP delivery is restricted to Staff (Admin & Teacher) accounts only. Students must use Registered Email.',
                     identifier,
                     channel: 'email'
@@ -570,19 +663,34 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
             }
 
             // Backend registered phone check
-            const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
             if (!targetPhone) {
                 return res.render('forgot_password', {
+                    step: 2,
+                    role: user.role,
                     error: 'No mobile number is registered in the backend for this staff account. Please select Registered Email or contact an administrator.',
-                    identifier,
-                    channel: 'email'
+                    identifier: user.username,
+                    channel: 'email',
+                    maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
+                    maskedPhone: ''
                 });
             }
         } else {
             // Email delivery validation
-            const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+            channel = 'email';
             if (!targetEmail) {
+                if (isStaff) {
+                    return res.render('forgot_password', {
+                        step: 2,
+                        role: user.role,
+                        error: 'No registered email address found on your account. Please select WhatsApp or contact an administrator.',
+                        identifier: user.username,
+                        channel: targetPhone ? 'whatsapp' : 'email',
+                        maskedEmail: '',
+                        maskedPhone: targetPhone ? maskPhone(targetPhone) : ''
+                    });
+                }
                 return res.render('forgot_password', {
+                    step: 1,
                     error: 'No registered email address found on your account. Please ask your administrator to link an email.',
                     identifier,
                     channel: 'email'
@@ -593,7 +701,28 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
         // Account-level cooldown: 60 seconds between OTP generation requests
         if (user.resetPasswordLastRequestedAt && (Date.now() - new Date(user.resetPasswordLastRequestedAt).getTime()) < 60 * 1000) {
             const waitSec = Math.ceil((60 * 1000 - (Date.now() - new Date(user.resetPasswordLastRequestedAt).getTime())) / 1000);
+            if (isResend) {
+                return res.render('reset_password', {
+                    identifier: user.username,
+                    channel,
+                    maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
+                    maskedPhone: targetPhone ? maskPhone(targetPhone) : '',
+                    error: `An OTP was recently generated. Please wait ${waitSec} second(s) before requesting another.`
+                });
+            }
+            if (isStaff) {
+                return res.render('forgot_password', {
+                    step: 2,
+                    role: user.role,
+                    identifier: user.username,
+                    channel,
+                    maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
+                    maskedPhone: targetPhone ? maskPhone(targetPhone) : '',
+                    error: `An OTP was recently generated. Please wait ${waitSec} second(s) before requesting another.`
+                });
+            }
             return res.render('forgot_password', {
+                step: 1,
                 error: `An OTP was recently generated. Please wait ${waitSec} second(s) before requesting another.`,
                 identifier,
                 channel
@@ -609,7 +738,6 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
         await user.save();
 
         if (channel === 'whatsapp') {
-            const targetPhone = sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone) || (user.role === 'admin' ? sanitizeIndianPhone(process.env.ADMIN_PHONE) : '');
             const roleLabel = user.role === 'admin' ? 'Administrator' : 'Teacher';
             const waText = `🦅 *Garud Classes • Password Reset*\n\nHello *${user.fullName || user.username}*,\n\nYour password reset verification code for the OMR Portal is:\n\n🔐 *${otp}*\n\n⏱️ Valid for: *10 minutes*\n🛡️ Role: *${roleLabel}*\n\n⚠️ *DO NOT share this code with anyone.* If you did not request this, please secure your account immediately.`;
 
@@ -621,9 +749,13 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
             } catch (waErr) {
                 console.error(`[Forgot Password] WhatsApp dispatch failed: ${waErr.message}`);
                 return res.render('forgot_password', {
+                    step: 2,
+                    role: user.role,
                     error: `Could not send WhatsApp message: ${waErr.message}. Please try selecting Registered Email instead.`,
-                    identifier,
-                    channel: 'email'
+                    identifier: user.username,
+                    channel: 'email',
+                    maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
+                    maskedPhone: maskPhone(targetPhone)
                 });
             }
 
@@ -631,12 +763,11 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
                 identifier: user.username,
                 channel: 'whatsapp',
                 maskedPhone: maskPhone(targetPhone),
-                maskedEmail: '',
+                maskedEmail: targetEmail ? maskEmail(targetEmail) : '',
                 error: null,
                 message: `OTP sent successfully to your registered WhatsApp (${maskPhone(targetPhone)}). Please enter it below.`
             });
         } else {
-            const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
             try {
                 await brevoMailPool.sendOtpEmail({
                     toEmail: targetEmail,
@@ -653,7 +784,7 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
                 identifier: user.username,
                 channel: 'email',
                 maskedEmail: maskEmail(targetEmail),
-                maskedPhone: '',
+                maskedPhone: targetPhone ? maskPhone(targetPhone) : '',
                 error: null,
                 message: `OTP sent successfully to your registered email (${maskEmail(targetEmail)}). Please check your inbox or spam folder.`
             });
@@ -662,6 +793,7 @@ router.post('/forgot-password', forgotPasswordLimiter.middleware((req) => req.ip
     } catch (err) {
         console.error('Error initiating password reset:', err);
         return res.render('forgot_password', {
+            step: 1,
             error: 'An error occurred while processing your request: ' + err.message,
             identifier: req.body ? req.body.identifier : '',
             channel: req.body ? req.body.channel : 'email'
