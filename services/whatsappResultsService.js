@@ -229,9 +229,10 @@ async function runDispatchLoop(job, results, parentContactMap, paper) {
         const lowRoll = roll.toLowerCase();
         const name = r.studentName || `Roll ${roll}`;
 
-        // Resolve parent phone number strictly
-        let phone = r.parentPhone || parentContactMap[lowRoll] || '';
-        phone = String(phone).replace(/\D/g, '');
+        // Resolve parent phone number strictly (prioritize updated User collection, fallback to submission)
+        const userPhone = parentContactMap[lowRoll] ? String(parentContactMap[lowRoll]).trim() : '';
+        const subPhone = r.parentPhone ? String(r.parentPhone).trim() : '';
+        let phone = (userPhone || subPhone || '').replace(/\D/g, '');
 
         if (!phone || phone.length < 10) {
             job.skipped++;

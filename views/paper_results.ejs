@@ -2585,7 +2585,7 @@
                                 </span>
                             </div>
                             <div style="font-size: 0.8rem; color: #475569; line-height: 1.4;">
-                                Only dispatches to students still pending in the dedicated Google Sheet queue. Safe resume if sending was stopped midway.
+                                Only dispatches to students still pending in the dedicated Google Sheet queue. Automatically syncs latest mobile numbers from student database into the sheet before sending.
                             </div>
                         </div>
                     </label>
@@ -2606,6 +2606,9 @@
                         </div>
                     </label>
                 </div>
+
+                <!-- Dynamic Phone Sync Info Banner -->
+                <div id="waSyncInfo" style="display: none; background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; border-radius: 8px; padding: 10px 14px; font-size: 0.81rem; margin-bottom: 14px; line-height: 1.45;"></div>
 
                 <!-- Info Box -->
                 <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; line-height: 1.5; color: #334155; margin-bottom: 16px;">
@@ -4523,9 +4526,16 @@
                     const data = await res.json();
                     if (data && data.success) {
                         const inQueue = data.inQueueCount || 0;
+                        const updated = data.updatedPhonesCount || 0;
+                        const missing = data.missingPhonesCount || 0;
+
                         if (badge) {
                             if (inQueue > 0) {
-                                badge.textContent = `${inQueue} Pending in Sheet`;
+                                let badgeText = `${inQueue} Pending in Sheet`;
+                                if (updated > 0) {
+                                    badgeText += ` (${updated} new # synced)`;
+                                }
+                                badge.textContent = badgeText;
                                 badge.style.background = '#FEF3C7';
                                 badge.style.color = '#92400E';
                                 setWaMode('remaining');
@@ -4534,6 +4544,25 @@
                                 badge.style.background = '#F1F5F9';
                                 badge.style.color = '#64748B';
                                 setWaMode('all');
+                            }
+                        }
+
+                        const syncInfo = document.getElementById('waSyncInfo');
+                        if (syncInfo) {
+                            if (inQueue > 0 && updated > 0) {
+                                syncInfo.style.display = 'block';
+                                syncInfo.style.background = '#F0FDF4';
+                                syncInfo.style.borderColor = '#BBF7D0';
+                                syncInfo.style.color = '#15803D';
+                                syncInfo.innerHTML = `✨ <strong>Live Number Sync:</strong> Found <strong>${updated}</strong> updated parent mobile number(s) in the student database. These will be updated in the Google Sheet first before sending!`;
+                            } else if (inQueue > 0 && missing > 0) {
+                                syncInfo.style.display = 'block';
+                                syncInfo.style.background = '#FFFBEB';
+                                syncInfo.style.borderColor = '#FDE68A';
+                                syncInfo.style.color = '#92400E';
+                                syncInfo.innerHTML = `⚠️ <strong>Notice:</strong> <strong>${missing}</strong> pending student(s) still do not have a 10-digit mobile number in the system. You can update their numbers in <a href="/users" target="_blank" style="color: #15803D; font-weight: 700; text-decoration: underline;">User Management</a> before dispatching.`;
+                            } else {
+                                syncInfo.style.display = 'none';
                             }
                         }
                     }

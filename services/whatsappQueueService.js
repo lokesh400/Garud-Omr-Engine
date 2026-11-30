@@ -196,6 +196,66 @@ async function enqueueToSheet(paperId, paperTitle, students) {
 }
 
 /**
+ * Updates student mobile numbers, messages and details in the dedicated Google Sheet
+ */
+async function updateStudentsInSheet(paperId, students) {
+    const sheetUrl = getQueueSheetUrl();
+    if (!sheetUrl) {
+        throw new Error('WHATSAPP_QUEUE_SHEET_URL is not set in environment variables.');
+    }
+
+    const payload = {
+        action: 'updateStudents',
+        paperId: String(paperId),
+        updates: students.map(s => ({
+            id: s.id,
+            rollNumber: s.rollNumber,
+            parentPhone: s.parentPhone,
+            message: s.message,
+            studentName: s.studentName
+        }))
+    };
+
+    try {
+        const res = await fetch(sheetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+            signal: AbortSignal.timeout(30000)
+        });
+
+        if (!res.ok) {
+            throw new Error(`Google Sheet returned HTTP ${res.status}: ${res.statusText}`);
+        }
+
+        const data = await res.json();
+        if (data && data.success && data.updatedCount > 0) {
+            return {
+                success: true,
+                updatedCount: data.updatedCount,
+                totalRemaining: data.remainingCount,
+                method: 'direct_update'
+            };
+        }
+        throw new Error((data && data.error) || 'Direct update did not match rows or action not supported');
+    } catch (err) {
+        // Fallback: If Google Apps Script was not yet redeployed with updateStudents action,
+        // clear the pending rows for this paper and re-enqueue ONLY the remaining students
+        // with their fresh mobile numbers from the student database!
+        console.warn(`[Queue Service] Direct update fell back to clear-and-reenqueue: ${err.message}`);
+        await clearPaperFromSheet(paperId);
+        const enqResult = await enqueueToSheet(paperId, students[0]?.paperTitle || '', students);
+        return {
+            success: true,
+            updatedCount: students.length,
+            totalRemaining: enqResult.totalRemaining || students.length,
+            method: 'clear_and_reenqueue'
+        };
+    }
+}
+
+/**
  * Prepares and formats student scorecard records ready for Google Sheet & WhatsApp
  */
 async function prepareStudentRecords(paper) {
@@ -244,8 +304,10 @@ async function prepareStudentRecords(paper) {
         const lowRoll = roll.toLowerCase();
         const name = r.studentName || `Roll ${roll}`;
 
-        let phone = r.parentPhone || parentContactMap[lowRoll] || '';
-        phone = String(phone).replace(/\D/g, '');
+        // Prioritize ParentPhone from User collection (updated in User management), then fallback to submission
+        const userPhone = parentContactMap[lowRoll] ? String(parentContactMap[lowRoll]).trim() : '';
+        const subPhone = r.parentPhone ? String(r.parentPhone).trim() : '';
+        let phone = (userPhone || subPhone || '').replace(/\D/g, '');
 
         const score = r.allSectionsSummary
             ? r.allSectionsSummary.obtainedMarks
@@ -275,7 +337,10 @@ async function prepareStudentRecords(paper) {
 /**
  * Primary dispatch entrypoint:
  * - If mode === 'all': clears paper from sheet, pushes all students
- * - If mode === 'remaining': checks sheet; if sheet has rows, triggers processing; if empty, pushes all
+ * - If mode === 'remaining': checks sheet; if sheet has rows:
+ *      1. Resolves updated mobile numbers from User database
+ *      2. FIRST updates the pending students' mobile numbers in Google Sheet
+ *      3. Then triggers WhatsApp background worker
  * - Triggers WhatsApp Server background worker
  * - Returns immediately (non-blocking)
  */
@@ -292,6 +357,7 @@ async function enqueueAndTriggerDispatch({ paperId, mode = 'all', initiatorUser 
 
     let enqueuedCount = 0;
     let totalRemaining = 0;
+    let numbersUpdatedCount = 0;
 
     if (mode === 'all') {
         // Fresh mass dispatch: clear any existing rows for this paper in the sheet first
@@ -310,9 +376,47 @@ async function enqueueAndTriggerDispatch({ paperId, mode = 'all', initiatorUser 
         const sheetStatus = await getRemainingFromSheet(paper._id);
 
         if (sheetStatus.count > 0) {
-            // Already has pending rows in the sheet, simply keep them and trigger processing!
-            enqueuedCount = sheetStatus.count;
-            totalRemaining = sheetStatus.count;
+            // Pending rows exist in the sheet.
+            // STEP 1: Map out roll numbers of students currently pending in the sheet
+            const remainingRows = sheetStatus.rows || [];
+            const remainingRollMap = new Map();
+            remainingRows.forEach(row => {
+                const roll = String(row.rollNumber || '').trim().toLowerCase();
+                if (roll) remainingRollMap.set(roll, row);
+            });
+
+            // STEP 2: Fetch fresh scorecard records from DB with LATEST parent mobile numbers
+            const allStudents = await prepareStudentRecords(paper);
+
+            // STEP 3: Filter to only the remaining students pending in the sheet
+            const remainingToUpdate = allStudents.filter(s => {
+                const roll = String(s.rollNumber || '').trim().toLowerCase();
+                return remainingRollMap.has(roll);
+            });
+
+            // Preserve any valid phone numbers typed directly into Google Sheet if DB phone is empty
+            remainingToUpdate.forEach(s => {
+                const roll = String(s.rollNumber || '').trim().toLowerCase();
+                const sheetRow = remainingRollMap.get(roll);
+                const dbPhone = String(s.parentPhone || '').replace(/\D/g, '');
+                const sheetPhone = String(sheetRow ? sheetRow.parentPhone : '').replace(/\D/g, '');
+
+                if (dbPhone && dbPhone.length >= 10) {
+                    s.parentPhone = dbPhone;
+                    if (sheetPhone !== dbPhone) {
+                        numbersUpdatedCount++;
+                    }
+                } else if (sheetPhone && sheetPhone.length >= 10) {
+                    s.parentPhone = sheetPhone;
+                }
+            });
+
+            // STEP 4: FIRST update the pending students' mobile numbers and messages in Google Sheet!
+            const updateRes = await updateStudentsInSheet(paper._id, remainingToUpdate);
+            enqueuedCount = remainingToUpdate.length;
+            totalRemaining = updateRes.totalRemaining !== undefined ? updateRes.totalRemaining : remainingToUpdate.length;
+
+            console.log(`[Queue Service] Successfully updated mobile numbers for ${enqueuedCount} remaining student(s) in Google Sheet before dispatch.`);
         } else {
             // No rows currently in sheet for this paper: enqueue all evaluated students
             const allStudents = await prepareStudentRecords(paper);
@@ -339,6 +443,10 @@ async function enqueueAndTriggerDispatch({ paperId, mode = 'all', initiatorUser 
         triggerError = trigErr.message;
     }
 
+    const syncMessage = (mode === 'remaining' && numbersUpdatedCount > 0)
+        ? `Updated ${numbersUpdatedCount} mobile number(s) in Google Sheet and queued ${enqueuedCount} remaining student(s). WhatsApp server background worker activated.`
+        : `Successfully queued ${enqueuedCount} student(s) in Google Sheet. WhatsApp server background worker activated.`;
+
     return {
         success: true,
         mode,
@@ -346,9 +454,10 @@ async function enqueueAndTriggerDispatch({ paperId, mode = 'all', initiatorUser 
         paperTitle: paper.title,
         enqueuedCount,
         totalRemaining,
+        numbersUpdatedCount,
         triggerSuccess,
         triggerError,
-        message: `Successfully queued ${enqueuedCount} student(s) in Google Sheet. WhatsApp server background worker activated.`
+        message: syncMessage
     };
 }
 
@@ -369,13 +478,52 @@ async function getPaperQueueStatus(paperId) {
     });
 
     const sheetStatus = await getRemainingFromSheet(paper._id);
+    let pendingCount = sheetStatus.count || 0;
+    let updatedPhonesCount = 0;
+    let missingPhonesCount = 0;
+    let readyPhonesCount = 0;
+
+    if (pendingCount > 0 && Array.isArray(sheetStatus.rows)) {
+        const rolls = sheetStatus.rows.map(r => String(r.rollNumber || '').trim()).filter(Boolean);
+        const users = await User.find({
+            $or: [
+                { rollnumber: { $in: rolls } },
+                { username: { $in: rolls.map(r => r.toLowerCase()) } }
+            ]
+        }, 'rollnumber username parentPhone').lean();
+
+        const phoneMap = {};
+        users.forEach(u => {
+            const p = String(u.parentPhone || '').replace(/\D/g, '');
+            if (u.rollnumber) phoneMap[String(u.rollnumber).trim().toLowerCase()] = p;
+            if (u.username) phoneMap[String(u.username).trim().toLowerCase()] = p;
+        });
+
+        sheetStatus.rows.forEach(r => {
+            const roll = String(r.rollNumber || '').trim().toLowerCase();
+            const sheetP = String(r.parentPhone || '').replace(/\D/g, '');
+            const dbP = phoneMap[roll] || '';
+
+            if (dbP && dbP.length >= 10 && dbP !== sheetP) {
+                updatedPhonesCount++;
+            }
+            if ((dbP && dbP.length >= 10) || (sheetP && sheetP.length >= 10)) {
+                readyPhonesCount++;
+            } else {
+                missingPhonesCount++;
+            }
+        });
+    }
 
     return {
         success: true,
         paperId: String(paper._id),
         paperTitle: paper.title,
         totalEvaluated,
-        inQueueCount: sheetStatus.count || 0,
+        inQueueCount: pendingCount,
+        updatedPhonesCount,
+        missingPhonesCount,
+        readyPhonesCount,
         sheetConfigured: Boolean(getQueueSheetUrl())
     };
 }
@@ -385,6 +533,7 @@ module.exports = {
     getRemainingFromSheet,
     clearPaperFromSheet,
     enqueueToSheet,
+    updateStudentsInSheet,
     prepareStudentRecords,
     enqueueAndTriggerDispatch,
     getPaperQueueStatus,
