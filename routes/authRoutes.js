@@ -100,62 +100,26 @@ router.post('/login', loginLimiter.middleware((req) => {
 
         const savedReturnTo = returnTo;
 
-        // Two-Factor Authentication (2FA) via Email OTP for Admin and Teacher
+        // Two-Factor Authentication (2FA) for Admin and Teacher
         const isStaff = (user.role === 'admin' || user.role === 'teacher');
         if (isStaff) {
-            // Determine recipient email: user's registered email or ADMIN_EMAIL fallback
-            const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? process.env.ADMIN_EMAIL : null);
+            const targetEmail = (user.email && user.email.trim()) || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+            const userPhone = (user.phone && user.phone.trim()) || (user.parentPhone && user.parentPhone.trim()) || '';
 
-            if (!targetEmail) {
-                // If no email configured at all for teacher/admin
-                return res.status(500).render('login', {
-                    error: 'Two-factor authentication is required for staff accounts, but no registered email address was found. Please contact the system administrator.',
-                    message: null,
-                    username: rawUsername
-                });
-            }
+            // Store pending 2FA state in session (user is NOT authenticated yet)
+            req.session.pending2FA = {
+                userId: user._id.toString(),
+                username: user.username,
+                fullName: user.fullName || user.username,
+                role: user.role,
+                email: targetEmail,
+                phone: userPhone,
+                channel: null,
+                otpSent: false,
+                returnTo: savedReturnTo
+            };
 
-            try {
-                // Generate secure 6-digit OTP
-                const otp = crypto.randomInt(100000, 999999).toString();
-                user.twoFactorOtp = otp;
-                user.twoFactorOtpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-                user.twoFactorOtpAttempts = 0;
-                user.twoFactorLastRequestedAt = new Date();
-                await user.save();
-
-                // Store pending 2FA state in session (user is NOT authenticated yet)
-                req.session.pending2FA = {
-                    userId: user._id.toString(),
-                    username: user.username,
-                    role: user.role,
-                    email: targetEmail,
-                    returnTo: savedReturnTo
-                };
-
-                // Send 2FA OTP via Brevo
-                try {
-                    await brevoMailPool.sendTwoFactorOtpEmail({
-                        toEmail: targetEmail,
-                        toName: user.fullName || user.username,
-                        otp,
-                        role: user.role,
-                        expiresMinutes: 10
-                    });
-                } catch (mailErr) {
-                    console.warn(`[2FA Notice] Brevo email send failed: ${mailErr.message}`);
-                    console.log(`[2FA DEV FALLBACK] Generated OTP for @${user.username} (${targetEmail}): ${otp}`);
-                }
-
-                return res.redirect('/login/2fa');
-            } catch (err) {
-                console.error('Error initiating 2FA:', err);
-                return res.status(500).render('login', {
-                    error: 'Could not generate verification code: ' + err.message,
-                    message: null,
-                    username: rawUsername
-                });
-            }
+            return res.redirect('/login/2fa');
         }
 
         // Students bypass 2FA - standard login flow
@@ -172,6 +136,8 @@ router.post('/login', loginLimiter.middleware((req) => {
 // ============================================================
 // TWO-FACTOR AUTHENTICATION (2FA) ROUTES (ADMIN & TEACHER)
 // ============================================================
+
+// 1. GET 2FA View: Either delivery method selection or 6-digit OTP verification
 router.get('/login/2fa', (req, res) => {
     if (req.isAuthenticated && req.isAuthenticated() && req.user) {
         return res.redirect((req.user.role === 'admin' || req.user.role === 'teacher') ? '/' : '/student');
@@ -181,23 +147,141 @@ router.get('/login/2fa', (req, res) => {
         return res.redirect('/login');
     }
 
+    const changeMethod = req.query.changeMethod === '1';
+    if (changeMethod) {
+        pending.otpSent = false;
+    }
+    const isStepSelect = !pending.otpSent;
+
     res.render('two_factor', {
+        step: isStepSelect ? 'select' : 'verify',
         error: req.query.error || null,
         message: req.query.message || null,
         maskedEmail: maskEmail(pending.email),
+        email: pending.email || '',
+        maskedPhone: maskPhone(pending.phone),
+        phone: pending.phone || '',
+        channel: pending.channel || 'whatsapp',
         role: pending.role,
-        username: pending.username
+        username: pending.username,
+        fullName: pending.fullName || pending.username
     });
 });
 
+// 2. POST 2FA Send: Staff selects delivery channel (Gmail or WhatsApp) and triggers OTP
+router.post('/login/2fa/send', twoFactorLimiter.middleware((req) => req.ip || (req.socket && req.socket.remoteAddress) || 'unknown'), async (req, res) => {
+    try {
+        const pending = req.session && req.session.pending2FA;
+        if (!pending || !pending.userId) {
+            return res.redirect('/login?message=' + encodeURIComponent('Your verification session has expired. Please sign in again.'));
+        }
+
+        const channel = String(req.body.channel || '').trim().toLowerCase();
+        if (channel !== 'email' && channel !== 'whatsapp') {
+            return res.redirect('/login/2fa?error=' + encodeURIComponent('Please select a valid delivery method (Gmail or WhatsApp).'));
+        }
+
+        const user = await User.findById(pending.userId);
+        if (!user) {
+            delete req.session.pending2FA;
+            return res.redirect('/login');
+        }
+
+        // 60-second cooldown check
+        if (user.twoFactorLastRequestedAt && (Date.now() - new Date(user.twoFactorLastRequestedAt).getTime()) < 60 * 1000) {
+            const waitSec = Math.ceil((60 * 1000 - (Date.now() - new Date(user.twoFactorLastRequestedAt).getTime())) / 1000);
+            return res.redirect('/login/2fa?error=' + encodeURIComponent(`Please wait ${waitSec} second(s) before requesting another code.`));
+        }
+
+        let targetPhone = '';
+        if (channel === 'whatsapp') {
+            const inputPhone = String(req.body.phone || '').trim();
+            targetPhone = sanitizeIndianPhone(inputPhone) || sanitizeIndianPhone(pending.phone) || sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone);
+
+            if (!targetPhone) {
+                return res.redirect('/login/2fa?error=' + encodeURIComponent('Please enter a valid 10-digit mobile number for WhatsApp delivery.'));
+            }
+
+            // Save phone to user if updated or newly provided
+            if (user.phone !== targetPhone) {
+                user.phone = targetPhone;
+                if (!user.parentPhone) user.parentPhone = targetPhone;
+            }
+            pending.phone = targetPhone;
+        }
+
+        const targetEmail = (user.email && user.email.trim()) || pending.email || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+        if (channel === 'email' && !targetEmail) {
+            return res.redirect('/login/2fa?error=' + encodeURIComponent('No registered email address found for your account. Please select WhatsApp or contact the administrator.'));
+        }
+
+        // Generate secure 6-digit OTP
+        const otp = crypto.randomInt(100000, 999999).toString();
+        user.twoFactorOtp = otp;
+        user.twoFactorOtpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+        user.twoFactorOtpAttempts = 0;
+        user.twoFactorLastRequestedAt = new Date();
+        await user.save();
+
+        if (channel === 'email') {
+            try {
+                await brevoMailPool.sendTwoFactorOtpEmail({
+                    toEmail: targetEmail,
+                    toName: user.fullName || user.username,
+                    otp,
+                    role: user.role,
+                    expiresMinutes: 10
+                });
+            } catch (mailErr) {
+                console.warn(`[2FA Notice] Brevo email send failed: ${mailErr.message}`);
+                console.log(`[2FA DEV FALLBACK] Generated OTP for @${user.username} (${targetEmail}): ${otp}`);
+            }
+            pending.email = targetEmail;
+        } else if (channel === 'whatsapp') {
+            const roleLabel = user.role === 'admin' ? 'Administrator' : 'Teacher';
+            const waText = `🦅 *Garud Classes • Staff 2FA Verification*\n\nHello *${user.fullName || user.username}*,\n\nYour 2-Factor Authentication code for the OMR Portal is:\n\n🔐 *${otp}*\n\n⏱️ Valid for: *10 minutes*\n🛡️ Role: *${roleLabel}*\n\n⚠️ *DO NOT share this code with anyone.* If you did not initiate this login, please secure your account immediately.`;
+
+            try {
+                await postSignedToWhatsAppServer('/send', {
+                    to: targetPhone,
+                    message: waText
+                });
+            } catch (waErr) {
+                console.error(`[2FA Error] WhatsApp dispatch failed: ${waErr.message}`);
+                return res.redirect('/login/2fa?error=' + encodeURIComponent(`Could not send WhatsApp message: ${waErr.message}. You can try sending to your Gmail instead.`));
+            }
+        }
+
+        pending.otpSent = true;
+        pending.channel = channel;
+
+        const sentNotice = channel === 'whatsapp'
+            ? `Verification code sent to WhatsApp (${maskPhone(targetPhone)}).`
+            : `Verification code sent to Gmail (${maskEmail(targetEmail)}).`;
+
+        return res.redirect('/login/2fa?message=' + encodeURIComponent(sentNotice));
+
+    } catch (err) {
+        console.error('Error initiating 2FA channel send:', err);
+        return res.redirect('/login/2fa?error=' + encodeURIComponent('Could not send verification code: ' + err.message));
+    }
+});
+
+// 3. POST 2FA Verify: Validates the 6-digit OTP and authenticates session
 router.post('/login/2fa', twoFactorLimiter.middleware((req) => req.ip || (req.socket && req.socket.remoteAddress) || 'unknown', (req, res, msg) => {
     const pending = req.session && req.session.pending2FA;
     return res.status(429).render('two_factor', {
+        step: 'verify',
         error: msg,
         message: null,
         maskedEmail: pending ? maskEmail(pending.email) : '',
+        email: pending ? pending.email : '',
+        maskedPhone: pending ? maskPhone(pending.phone) : '',
+        phone: pending ? pending.phone : '',
+        channel: pending ? pending.channel : 'whatsapp',
         role: pending ? pending.role : '',
-        username: pending ? pending.username : ''
+        username: pending ? pending.username : '',
+        fullName: pending ? pending.fullName : ''
     });
 }), async (req, res, next) => {
     try {
@@ -209,22 +293,34 @@ router.post('/login/2fa', twoFactorLimiter.middleware((req) => req.ip || (req.so
         const otp = String((req.body && req.body.otp) || '').trim();
         if (!otp || otp.length !== 6) {
             return res.render('two_factor', {
+                step: 'verify',
                 error: 'Please enter the complete 6-digit verification code.',
                 message: null,
                 maskedEmail: maskEmail(pending.email),
+                email: pending.email || '',
+                maskedPhone: maskPhone(pending.phone),
+                phone: pending.phone || '',
+                channel: pending.channel || 'whatsapp',
                 role: pending.role,
-                username: pending.username
+                username: pending.username,
+                fullName: pending.fullName || pending.username
             });
         }
 
         const user = await User.findById(pending.userId);
         if (!user || !user.twoFactorOtp) {
             return res.render('two_factor', {
+                step: 'verify',
                 error: 'No active verification code found. Please request a new code.',
                 message: null,
                 maskedEmail: maskEmail(pending.email),
+                email: pending.email || '',
+                maskedPhone: maskPhone(pending.phone),
+                phone: pending.phone || '',
+                channel: pending.channel || 'whatsapp',
                 role: pending.role,
-                username: pending.username
+                username: pending.username,
+                fullName: pending.fullName || pending.username
             });
         }
 
@@ -234,11 +330,17 @@ router.post('/login/2fa', twoFactorLimiter.middleware((req) => req.ip || (req.so
             user.twoFactorOtpAttempts = 0;
             await user.save();
             return res.render('two_factor', {
+                step: 'verify',
                 error: 'Verification code has expired. Please click "Resend Code" to receive a fresh one.',
                 message: null,
                 maskedEmail: maskEmail(pending.email),
+                email: pending.email || '',
+                maskedPhone: maskPhone(pending.phone),
+                phone: pending.phone || '',
+                channel: pending.channel || 'whatsapp',
                 role: pending.role,
-                username: pending.username
+                username: pending.username,
+                fullName: pending.fullName || pending.username
             });
         }
 
@@ -265,11 +367,17 @@ router.post('/login/2fa', twoFactorLimiter.middleware((req) => req.ip || (req.so
             }
             await user.save();
             return res.render('two_factor', {
+                step: 'verify',
                 error: `Incorrect verification code. ${remaining} attempt(s) remaining.`,
                 message: null,
                 maskedEmail: maskEmail(pending.email),
+                email: pending.email || '',
+                maskedPhone: maskPhone(pending.phone),
+                phone: pending.phone || '',
+                channel: pending.channel || 'whatsapp',
                 role: pending.role,
-                username: pending.username
+                username: pending.username,
+                fullName: pending.fullName || pending.username
             });
         }
 
@@ -296,20 +404,31 @@ router.post('/login/2fa', twoFactorLimiter.middleware((req) => req.ip || (req.so
     } catch (err) {
         console.error('Error during 2FA verification:', err);
         return res.render('two_factor', {
+            step: 'verify',
             error: 'An unexpected error occurred during verification: ' + err.message,
             message: null,
             maskedEmail: req.session && req.session.pending2FA ? maskEmail(req.session.pending2FA.email) : '',
+            email: req.session && req.session.pending2FA ? req.session.pending2FA.email : '',
+            maskedPhone: req.session && req.session.pending2FA ? maskPhone(req.session.pending2FA.phone) : '',
+            phone: req.session && req.session.pending2FA ? req.session.pending2FA.phone : '',
+            channel: req.session && req.session.pending2FA ? req.session.pending2FA.channel : 'whatsapp',
             role: req.session && req.session.pending2FA ? req.session.pending2FA.role : '',
-            username: req.session && req.session.pending2FA ? req.session.pending2FA.username : ''
+            username: req.session && req.session.pending2FA ? req.session.pending2FA.username : '',
+            fullName: req.session && req.session.pending2FA ? req.session.pending2FA.fullName : ''
         });
     }
 });
 
+// 4. POST 2FA Resend: Re-generates OTP and sends to the currently active channel
 router.post('/login/2fa/resend', twoFactorLimiter.middleware((req) => req.ip || (req.socket && req.socket.remoteAddress) || 'unknown'), async (req, res) => {
     try {
         const pending = req.session && req.session.pending2FA;
         if (!pending || !pending.userId) {
             return res.redirect('/login');
+        }
+
+        if (!pending.channel) {
+            return res.redirect('/login/2fa');
         }
 
         const user = await User.findById(pending.userId);
@@ -332,22 +451,39 @@ router.post('/login/2fa/resend', twoFactorLimiter.middleware((req) => req.ip || 
         user.twoFactorLastRequestedAt = new Date();
         await user.save();
 
-        const targetEmail = pending.email;
-
-        try {
-            await brevoMailPool.sendTwoFactorOtpEmail({
-                toEmail: targetEmail,
-                toName: user.fullName || user.username,
-                otp,
-                role: user.role,
-                expiresMinutes: 10
-            });
-        } catch (mailErr) {
-            console.warn(`[2FA Resend Notice] Brevo email send failed: ${mailErr.message}`);
-            console.log(`[2FA Resend DEV FALLBACK] Generated OTP for @${user.username}: ${otp}`);
+        if (pending.channel === 'whatsapp') {
+            const targetPhone = sanitizeIndianPhone(pending.phone) || sanitizeIndianPhone(user.phone) || sanitizeIndianPhone(user.parentPhone);
+            if (!targetPhone) {
+                return res.redirect('/login/2fa?error=' + encodeURIComponent('No valid WhatsApp phone number found. Please select Gmail or update number.'));
+            }
+            const roleLabel = user.role === 'admin' ? 'Administrator' : 'Teacher';
+            const waText = `🦅 *Garud Classes • Staff 2FA Verification (Resend)*\n\nHello *${user.fullName || user.username}*,\n\nYour new 2-Factor Authentication code is:\n\n🔐 *${otp}*\n\n⏱️ Valid for: *10 minutes*\n🛡️ Role: *${roleLabel}*\n\n⚠️ *DO NOT share this code with anyone.*`;
+            try {
+                await postSignedToWhatsAppServer('/send', {
+                    to: targetPhone,
+                    message: waText
+                });
+            } catch (waErr) {
+                console.error(`[2FA Resend Error] WhatsApp dispatch failed: ${waErr.message}`);
+                return res.redirect('/login/2fa?error=' + encodeURIComponent(`Failed to resend WhatsApp code: ${waErr.message}`));
+            }
+            return res.redirect('/login/2fa?message=' + encodeURIComponent(`A fresh code has been sent to WhatsApp (${maskPhone(targetPhone)}).`));
+        } else {
+            const targetEmail = (user.email && user.email.trim()) || pending.email || (user.role === 'admin' ? (process.env.ADMIN_EMAIL || '') : '');
+            try {
+                await brevoMailPool.sendTwoFactorOtpEmail({
+                    toEmail: targetEmail,
+                    toName: user.fullName || user.username,
+                    otp,
+                    role: user.role,
+                    expiresMinutes: 10
+                });
+            } catch (mailErr) {
+                console.warn(`[2FA Resend Notice] Brevo email send failed: ${mailErr.message}`);
+                console.log(`[2FA Resend DEV FALLBACK] Generated OTP for @${user.username}: ${otp}`);
+            }
+            return res.redirect('/login/2fa?message=' + encodeURIComponent(`A fresh code has been sent to your Gmail (${maskEmail(targetEmail)}).`));
         }
-
-        return res.redirect('/login/2fa?message=' + encodeURIComponent('A fresh verification code has been sent to your email.'));
 
     } catch (err) {
         console.error('Error resending 2FA code:', err);
@@ -355,6 +491,7 @@ router.post('/login/2fa/resend', twoFactorLimiter.middleware((req) => req.ip || 
     }
 });
 
+// 5. Cancel 2FA & Return to Sign In
 router.get('/login/2fa/cancel', (req, res) => {
     if (req.session && req.session.pending2FA) {
         delete req.session.pending2FA;
