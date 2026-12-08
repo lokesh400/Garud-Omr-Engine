@@ -10,7 +10,8 @@ const brevoMailPool = require('../utils/brevoMailPool');
 const {
     startWhatsAppDispatchJob,
     getJobStatus,
-    cancelJob
+    cancelJob,
+    lookupLatestStudentResultForWhatsApp
 } = require('../services/whatsappResultsService');
 const {
     getPaperQueueStatus,
@@ -328,6 +329,84 @@ router.post('/cancel-job/:jobId', requireAdmin, (req, res) => {
         success,
         message: success ? 'Dispatch job has been requested to stop.' : 'Job could not be cancelled (may be already finished).'
     });
+});
+
+/**
+ * Cryptographic HMAC-SHA256 + API Key Guard for WhatsApp Server inquiries
+ */
+function requireWhatsAppServerAuth(req, res, next) {
+    const expectedKey = String(process.env.WHATSAPP_API_KEY || '').trim();
+    const hmacSecret = String(process.env.WHATSAPP_HMAC_SECRET || '').trim();
+    const providedKey = String(req.headers['x-api-key'] || '').trim();
+
+    if (!expectedKey || !providedKey) {
+        return res.status(401).json({ success: false, error: 'Missing or invalid API key.' });
+    }
+
+    let keyMatch = false;
+    try {
+        const b1 = Buffer.from(providedKey);
+        const b2 = Buffer.from(expectedKey);
+        keyMatch = b1.length === b2.length && crypto.timingSafeEqual(b1, b2);
+    } catch (_) {
+        keyMatch = false;
+    }
+
+    if (!keyMatch) {
+        return res.status(401).json({ success: false, error: 'Invalid API key.' });
+    }
+
+    if (hmacSecret) {
+        const timestamp = req.headers['x-timestamp'];
+        const signature = String(req.headers['x-signature'] || '').trim();
+        const reqTime = parseInt(timestamp, 10);
+
+        if (!timestamp || !signature || isNaN(reqTime) || Math.abs(Date.now() - reqTime) > 5 * 60 * 1000) {
+            return res.status(403).json({ success: false, error: 'Invalid or expired request timestamp/signature.' });
+        }
+
+        const expectedSig = crypto
+            .createHmac('sha256', hmacSecret)
+            .update(`${timestamp}.${JSON.stringify(req.body || {})}`)
+            .digest('hex');
+
+        let sigMatch = false;
+        try {
+            const s1 = Buffer.from(signature, 'hex');
+            const s2 = Buffer.from(expectedSig, 'hex');
+            sigMatch = s1.length === s2.length && crypto.timingSafeEqual(s1, s2);
+        } catch (_) {
+            sigMatch = false;
+        }
+
+        if (!sigMatch) {
+            return res.status(403).json({ success: false, error: 'Invalid HMAC signature.' });
+        }
+    }
+
+    return next();
+}
+
+/**
+ * Server-to-Server Lookup: Parent sends 8-digit roll number on WhatsApp.
+ * Verifies phone is registered in student User details & fetches ONLY the latest result.
+ */
+router.post('/lookup-latest-result', requireWhatsAppServerAuth, async (req, res) => {
+    try {
+        const { rollNumber, senderPhone } = req.body || {};
+        const result = await lookupLatestStudentResultForWhatsApp({ rollNumber, senderPhone });
+        return res.json({
+            success: true,
+            ...result
+        });
+    } catch (err) {
+        console.error('[WhatsApp Latest Result Lookup Error]:', err);
+        return res.status(500).json({
+            success: false,
+            eligible: false,
+            error: err.message || 'Lookup failed.'
+        });
+    }
 });
 
 module.exports = router;

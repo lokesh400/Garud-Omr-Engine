@@ -1,6 +1,7 @@
 const https = require('https');
 const http = require('http');
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const { URL } = require('url');
 
 const Paper = require('../models/Paper');
@@ -292,10 +293,117 @@ function cancelJob(jobId) {
     return false;
 }
 
+function normalizeLast10(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    return digits.length >= 10 ? digits.slice(-10) : '';
+}
+
+/**
+ * Looks up a student by 8-digit roll number, verifies their registered phone
+ * in User details matches the incoming sender WhatsApp number, and formats
+ * ONLY their latest evaluated exam scorecard for WhatsApp reply.
+ */
+async function lookupLatestStudentResultForWhatsApp({ rollNumber, senderPhone }) {
+    const roll = String(rollNumber || '').trim();
+    if (!/^\d{8}$/.test(roll)) {
+        return { eligible: false, reason: 'Invalid 8-digit roll number format.' };
+    }
+
+    const cleanSenderPhone = normalizeLast10(senderPhone);
+    const rollVariants = [...new Set([roll, roll.toUpperCase(), roll.toLowerCase()])];
+
+    const studentUser = await User.findOne({
+        $or: [
+            { rollnumber: { $in: rollVariants } },
+            { username: { $in: rollVariants.map(r => r.toLowerCase()) } }
+        ]
+    }, 'username rollnumber fullName role parentPhone phone').lean();
+
+    if (!studentUser) {
+        return { eligible: false, reason: 'Roll number is not registered in portal user details.' };
+    }
+
+    const registeredPhones = [
+        normalizeLast10(studentUser.parentPhone),
+        normalizeLast10(studentUser.phone)
+    ].filter(Boolean);
+
+    if (registeredPhones.length === 0) {
+        return { eligible: false, reason: 'No mobile number is mentioned in student user details.' };
+    }
+
+    if (!cleanSenderPhone || !registeredPhones.includes(cleanSenderPhone)) {
+        return { eligible: false, reason: 'Sender WhatsApp number does not match the registered student mobile number.' };
+    }
+
+    // Fetch student's latest evaluated OMR submission
+    const latestSub = await Submission.findOne({
+        $or: [
+            { rollnumber: { $in: rollVariants } },
+            { rollNumber: { $in: rollVariants } }
+        ]
+    }).sort({ submitted_at: -1, scannedAt: -1, _id: -1 }).lean();
+
+    if (!latestSub) {
+        return { eligible: false, reason: 'No evaluated result found for this student yet.' };
+    }
+
+    const pid = String(latestSub.paper_id || latestSub.paperId || '').trim();
+    let paper = null;
+    if (pid) {
+        const paperQuery = [{ _id: pid }];
+        if (mongoose.Types.ObjectId.isValid(pid) && String(new mongoose.Types.ObjectId(pid)) === pid) {
+            paperQuery.push({ _id: new mongoose.Types.ObjectId(pid) });
+        }
+        paper = await Paper.findOne({ $or: paperQuery });
+    }
+
+    const sortedResults = await getSortedGradedPaperResults(paper, pid);
+    const totalStudents = sortedResults.length || 1;
+    const latestSubId = String(latestSub._id || '');
+    const lowRoll = roll.toLowerCase();
+
+    let matchedIdx = sortedResults.findIndex(r => String(r._id || r.id || '') === latestSubId);
+    if (matchedIdx === -1) {
+        matchedIdx = sortedResults.findIndex(r => String(r.rollnumber || r.rollNumber || '').trim().toLowerCase() === lowRoll);
+    }
+
+    if (matchedIdx === -1) {
+        return { eligible: false, reason: 'Latest graded result could not be resolved.' };
+    }
+
+    const matchedResult = sortedResults[matchedIdx];
+    const studentNameByRoll = await buildStudentNameMap([matchedResult]);
+    matchedResult.studentName =
+        (studentUser.fullName && String(studentUser.fullName).trim()) ||
+        studentNameByRoll[lowRoll] ||
+        matchedResult.studentName ||
+        `Roll ${roll}`;
+
+    const rank = matchedResult.rank || (matchedIdx + 1);
+    const paperMeta = paper || {
+        title: matchedResult.paperTitle || 'Examination',
+        exam_type: matchedResult.paperExamType || matchedResult.examType || 'standard',
+        subject: matchedResult.paperSubject || 'General',
+        max_marks: matchedResult.maxMarks || 300
+    };
+
+    const messageText = formatStudentWhatsAppMessage(matchedResult, paperMeta, rank, totalStudents);
+
+    return {
+        eligible: true,
+        rollNumber: roll,
+        studentName: matchedResult.studentName,
+        paperTitle: paperMeta.title || 'Examination',
+        message: messageText
+    };
+}
+
 module.exports = {
     startWhatsAppDispatchJob,
     getJobStatus,
     cancelJob,
     postSignedToWhatsAppServer,
-    formatStudentWhatsAppMessage
+    formatStudentWhatsAppMessage,
+    lookupLatestStudentResultForWhatsApp
 };

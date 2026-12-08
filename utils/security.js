@@ -243,8 +243,15 @@ function csrfProtection(req, res, next) {
         return next();
     }
 
-    // Public health check and webhook exceptions if needed
+    // Public health check and server-to-server HMAC webhook exceptions
     if (req.path === '/healthz' || req.path === '/health') {
+        return next();
+    }
+    if (
+        req.path === '/api/whatsapp/lookup-latest-result' &&
+        req.headers['x-api-key'] &&
+        req.headers['x-signature']
+    ) {
         return next();
     }
 
