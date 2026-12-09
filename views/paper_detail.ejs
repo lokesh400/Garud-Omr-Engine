@@ -1044,36 +1044,22 @@
                         }
                     }
 
-                    async function deleteEntirePaper() {
-                        // Confirmation 1 of 3
-                        if (!confirm(`[1/3 CONFIRMATION REQUIRED]\n\nAre you sure you want to permanently DELETE this entire paper: "<%= paper.title %>"?\n\nThis will delete the paper, all graded submissions, and all stored OMR scans.`)) {
-                            return;
-                        }
-
-                        // Confirmation 2 of 3
-                        if (!confirm(`[2/3 WARNING: CATASTROPHIC DATA LOSS]\n\nAll student marks, rankings, and Cloudinary OMR image copies will be PERMANENTLY DESTROYED.\n\nAre you sure you want to proceed?`)) {
-                            return;
-                        }
-
-                        // Confirmation 3 of 3
-                        if (!confirm(`[3/3 FINAL CONFIRMATION]\n\nFinal check: Type or confirm to permanently delete paper "<%= paper.title %>" and all its data immediately.`)) {
-                            return;
-                        }
-
-                        try {
-                            const res = await fetch('/api/paper/<%= encodedId %>', {
-                                method: 'DELETE'
-                            });
-                            const data = await res.json();
-                            if (data.success) {
+                    function deleteEntirePaper() {
+                        const paperIdRaw = <%- JSON.stringify(String(paper._id)) %>;
+                        const paperTitleRaw = <%- JSON.stringify(String(paper.title || '')) %>;
+                        window.openVerifiedDeleteModal({
+                            actionType: 'paper',
+                            targetId: paperIdRaw,
+                            targetLabel: paperTitleRaw,
+                            actionTitle: 'Delete Exam Paper & All Results',
+                            warningText: `All graded submissions and Cloudinary OMR scans for "${paperTitleRaw}" will be permanently destroyed.`,
+                            endpoint: '/api/paper/<%= encodedId %>',
+                            method: 'DELETE',
+                            onSuccess: function (data) {
                                 alert(data.message || 'Paper deleted successfully.');
                                 window.location.href = '<%= (paper.exam_type === "jee" || /jee/i.test(paper.title || "")) ? "/jee" : "/" %>';
-                            } else {
-                                alert('Error: ' + (data.error || 'Failed to delete paper'));
                             }
-                        } catch (err) {
-                            alert('Request failed: ' + err.message);
-                        }
+                        });
                     }
                 </script>
                 <%- include('partials/sidebar_end') %>

@@ -6,6 +6,7 @@ const {
     isApiRequest,
     validateIdParam
 } = require('../middleware/auth');
+const { requireDeleteEmailVerification } = require('../middleware/deleteVerification');
 const { handleBulkUploadMiddleware } = require('../middleware/upload');
 const {
     passwordChangeLimiter,
@@ -411,7 +412,7 @@ router.post('/users/:id/password', requireAdmin, passwordChangeLimiter.middlewar
     }
 });
 
-router.post('/users/:id/delete', requireAdmin, async (req, res) => {
+router.post('/users/:id/delete', requireAdmin, requireDeleteEmailVerification('user'), async (req, res) => {
     try {
         const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
         if (!isValidMongoId(req.params.id)) {

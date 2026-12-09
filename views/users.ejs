@@ -1909,25 +1909,22 @@
         }
 
         // 5. Delete User
-        async function confirmDeleteUser(userId, username) {
-            const ok = confirm(`Are you sure you want to permanently delete account @${username}?`);
-            if (!ok) return;
-            try {
-                const res = await fetch('/users/' + encodeURIComponent(userId) + '/delete', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
-                });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Could not delete user');
+        function confirmDeleteUser(userId, username) {
+            window.openVerifiedDeleteModal({
+                actionType: 'user',
+                targetId: String(userId),
+                targetLabel: '@' + username,
+                actionTitle: 'Delete User Account',
+                warningText: `This will permanently delete the account @${username}.`,
+                endpoint: '/users/' + encodeURIComponent(userId) + '/delete',
+                method: 'POST',
+                onSuccess: function (data) {
+                    const row = document.getElementById('row-' + userId);
+                    if (row) row.remove();
+                    alert(data.message || 'Account deleted.');
+                    window.location.reload();
                 }
-                const row = document.getElementById('row-' + userId);
-                if (row) row.remove();
-                alert(data.message || 'Account deleted.');
-                window.location.reload();
-            } catch (err) {
-                alert(err.message);
-            }
+            });
         }
 
         // 6. Password Utilities

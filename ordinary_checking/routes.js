@@ -2,6 +2,11 @@ const express = require('express');
 const router = express.Router();
 const path = require('path');
 const fs = require('fs');
+const { deleteVerifyLimiter } = require('../utils/security');
+const {
+    issueDeleteVerificationOtp,
+    requireDeleteEmailVerification
+} = require('../middleware/deleteVerification');
 const {
     getEnvUrl,
     syncPapersFromSheet,
@@ -113,10 +118,45 @@ router.post('/paper/:id/set-active', (req, res) => {
     res.redirect('/ordinary?message=' + encodeURIComponent(`Switched active paper to "${active.title}".`));
 });
 
-// 6. Delete Paper
-router.post('/paper/:id/delete', (req, res) => {
+// 6. Request Email Verification OTP for Ordinary Paper Deletion
+router.post('/delete-verify/request', deleteVerifyLimiter.middleware((req) => {
+    return req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
+}, (req, res, msg) => res.status(429).json({ success: false, error: msg })), async (req, res) => {
+    try {
+        if (!req.session) {
+            return res.status(400).json({ success: false, error: 'Session required for email verification.' });
+        }
+        if (req.user && req.user.role !== 'admin') {
+            return res.status(403).json({ success: false, error: 'Administrator access required.' });
+        }
+        const targetId = String((req.body && req.body.targetId) || '').trim();
+        const outcome = await issueDeleteVerificationOtp(req, 'ordinary_paper', targetId);
+        if (outcome.status !== 200) {
+            return res.status(outcome.status).json({ success: false, error: outcome.error });
+        }
+        return res.json(outcome.data);
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message || 'Could not send deletion verification email.' });
+    }
+});
+
+// 7. Delete Paper (Email OTP verified when session active)
+router.post('/paper/:id/delete', (req, res, next) => {
+    if (!req.session) return next();
+    if (req.user && req.user.role !== 'admin') {
+        const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
+        if (wantsJson) return res.status(403).json({ success: false, error: 'Administrator access required.' });
+        return res.redirect('/ordinary?error=' + encodeURIComponent('Administrator access required.'));
+    }
+    return requireDeleteEmailVerification('ordinary_paper')(req, res, next);
+}, (req, res) => {
     const deleted = deletePaper(req.params.id);
-    res.redirect('/ordinary?message=' + encodeURIComponent(`Paper "${deleted ? deleted.title : req.params.id}" removed.`));
+    const msg = `Paper "${deleted ? deleted.title : req.params.id}" removed.`;
+    const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
+    if (wantsJson) {
+        return res.json({ success: true, message: msg });
+    }
+    res.redirect('/ordinary?message=' + encodeURIComponent(msg));
 });
 
 // 7. Force Sync / Refresh from Google Sheet

@@ -9,6 +9,7 @@ const {
     requireAdmin,
     validateIdParam
 } = require('../middleware/auth');
+const { requireDeleteEmailVerification } = require('../middleware/deleteVerification');
 const {
     scanLimiter,
     secureImageUpload,
@@ -553,7 +554,7 @@ router.post('/api/submission/:id/numerical', requireAdmin, async (req, res) => {
 });
 
 // Delete Submission and its associated Cloudinary image
-router.delete('/api/submission/:id', requireAdmin, async (req, res) => {
+router.delete('/api/submission/:id', requireAdmin, requireDeleteEmailVerification('submission'), async (req, res) => {
     try {
         const submission = await Submission.findById(req.params.id);
         if (!submission) {

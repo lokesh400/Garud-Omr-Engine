@@ -118,3 +118,506 @@
 })();
 </script>
 
+<%
+    const _delVerifyUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+    const _delVerifyIsAdmin = _delVerifyUser && _delVerifyUser.role === 'admin';
+%>
+<% if (_delVerifyIsAdmin) { %>
+<style>
+    dialog:modal {
+        overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    dialog.del-verify-dialog {
+        border: 1px solid #FECACA;
+        border-radius: 14px;
+        padding: 0;
+        width: min(490px, calc(100vw - 24px));
+        max-height: 92vh;
+        max-height: 92dvh;
+        background: #FFFFFF;
+        color: #1E293B;
+        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+        margin: auto;
+        overflow: hidden;
+    }
+
+    dialog.del-verify-dialog[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    dialog.del-verify-dialog::backdrop {
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(4px);
+    }
+
+    .del-verify-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        background: #FEF2F2;
+        border-bottom: 1px solid #FECACA;
+    }
+
+    .del-verify-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #DC2626;
+        color: #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .del-verify-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: 1px solid #FECACA;
+        background: #FFFFFF;
+        color: #64748B;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .del-verify-close:hover {
+        background: #FEE2E2;
+        color: #B91C1C;
+    }
+
+    .del-verify-body {
+        padding: 18px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .del-target-box {
+        background: #FFF5F5;
+        border: 1px solid #FED7D7;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: #334155;
+    }
+
+    .del-otp-input {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: 10px;
+        text-align: center;
+        width: 100%;
+        padding: 10px 14px;
+        border: 2px solid #CBD5E1;
+        border-radius: 10px;
+        background: #F8FAFC;
+        color: #B91C1C;
+        box-sizing: border-box;
+        outline: none;
+        transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+
+    .del-otp-input:focus {
+        border-color: #DC2626;
+        background: #FFFFFF;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+
+    .del-verify-alert {
+        display: none;
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        background: #FEF2F2;
+        color: #B91C1C;
+        border: 1px solid #FECACA;
+    }
+
+    .del-verify-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 6px;
+    }
+</style>
+
+<dialog id="deleteEmailVerifyModal" class="del-verify-dialog" closedby="any" aria-labelledby="delVerifyModalTitle">
+    <div class="del-verify-header">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <div class="del-verify-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            <div style="min-width: 0;">
+                <h1 id="delVerifyModalTitle" style="font-size: 1.02rem; font-weight: 700; margin: 0; color: #7F1D1D;">
+                    Verify Deletion via Email
+                </h1>
+                <div id="delVerifyActionSubtitle" style="font-size: 0.77rem; color: #991B1B; font-weight: 500;">
+                    Email OTP confirmation is required before deleting
+                </div>
+            </div>
+        </div>
+        <button type="button" class="del-verify-close" onclick="closeVerifiedDeleteModal()" aria-label="Close deletion verification modal">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+    </div>
+
+    <div class="del-verify-body">
+        <div class="del-target-box">
+            <div style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; color: #991B1B; margin-bottom: 3px;" id="delVerifyActionLabel">
+                Permanent Deletion
+            </div>
+            <div style="font-weight: 700; font-size: 0.94rem; color: #0F172A; margin-bottom: 4px; word-break: break-word;" id="delVerifyTargetLabel">
+                Selected Item
+            </div>
+            <div style="font-size: 0.8rem; color: #475569;" id="delVerifyWarningText">
+                This action is permanent and cannot be undone.
+            </div>
+        </div>
+
+        <!-- Step 1: Request Email OTP -->
+        <div id="delVerifyStep1">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 12px; font-size: 0.81rem; color: #334155; line-height: 1.45; margin-bottom: 12px;">
+                A 6-digit verification code will be mailed to your administrator email address before deletion executes.
+            </div>
+            <div id="delVerifySendError" class="del-verify-alert" role="alert" style="margin-bottom: 10px;"></div>
+            <div class="del-verify-footer">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeVerifiedDeleteModal()">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btnSendDeleteOtp" onclick="sendDeleteVerificationMail()" style="font-weight: 700;">
+                    Send Verification Email
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Enter Email OTP & Confirm -->
+        <form id="delVerifyStep2" onsubmit="confirmVerifiedDeletionSubmit(event)" style="display: none;">
+            <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 9px 12px; font-size: 0.81rem; color: #1E40AF; margin-bottom: 12px;">
+                Verification code sent to <strong id="delVerifyEmailHint" style="font-family: 'JetBrains Mono', monospace;">admin email</strong>. Check your inbox or spam folder.
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label for="delVerifyOtpInput" style="display: block; font-size: 0.82rem; font-weight: 700; color: #1E293B; margin-bottom: 6px;">
+                    Enter 6-Digit Verification OTP
+                </label>
+                <input type="text"
+                       id="delVerifyOtpInput"
+                       class="del-otp-input"
+                       maxlength="6"
+                       pattern="[0-9]{6}"
+                       inputmode="numeric"
+                       autocomplete="one-time-code"
+                       placeholder="------"
+                       required>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 0.78rem; color: #64748B;">
+                    <span>Expires in 10 minutes</span>
+                    <button type="button" id="btnResendDeleteOtp" onclick="sendDeleteVerificationMail(true)"
+                            style="background: none; border: none; color: #2563EB; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0; font-size: 0.78rem;">
+                        Resend Email
+                    </button>
+                </div>
+            </div>
+
+            <div id="delVerifyOtpError" class="del-verify-alert" role="alert" style="margin-bottom: 10px;"></div>
+
+            <div class="del-verify-footer">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeVerifiedDeleteModal()">Cancel</button>
+                <button type="submit" class="btn btn-danger btn-sm" id="btnConfirmVerifiedDelete" style="font-weight: 700;">
+                    Verify &amp; Permanently Delete
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script>
+(function () {
+    let activeDeleteConfig = null;
+    let resendTimerId = null;
+
+    function clearResendTimer() {
+        if (resendTimerId) {
+            clearInterval(resendTimerId);
+            resendTimerId = null;
+        }
+    }
+
+    function startResendCooldown(seconds) {
+        clearResendTimer();
+        const resendBtn = document.getElementById('btnResendDeleteOtp');
+        if (!resendBtn) return;
+        let rem = Number(seconds) || 30;
+        resendBtn.disabled = true;
+        resendBtn.style.color = '#94A3B8';
+        resendBtn.style.cursor = 'not-allowed';
+        resendBtn.textContent = `Resend Email (${rem}s)`;
+
+        resendTimerId = setInterval(() => {
+            rem -= 1;
+            if (rem > 0) {
+                resendBtn.textContent = `Resend Email (${rem}s)`;
+            } else {
+                clearResendTimer();
+                resendBtn.disabled = false;
+                resendBtn.style.color = '#2563EB';
+                resendBtn.style.cursor = 'pointer';
+                resendBtn.textContent = 'Resend Email';
+            }
+        }, 1000);
+    }
+
+    function unlockResendImmediately() {
+        clearResendTimer();
+        const resendBtn = document.getElementById('btnResendDeleteOtp');
+        if (!resendBtn) return;
+        resendBtn.disabled = false;
+        resendBtn.style.color = '#2563EB';
+        resendBtn.style.cursor = 'pointer';
+        resendBtn.textContent = 'Resend Email';
+    }
+
+    window.closeVerifiedDeleteModal = function () {
+        clearResendTimer();
+        activeDeleteConfig = null;
+        const dlg = document.getElementById('deleteEmailVerifyModal');
+        if (dlg && typeof dlg.close === 'function' && dlg.open) {
+            dlg.close();
+        }
+    };
+
+    window.openVerifiedDeleteModal = function (config) {
+        const dlg = document.getElementById('deleteEmailVerifyModal');
+        if (!dlg) return;
+
+        activeDeleteConfig = config || {};
+        clearResendTimer();
+
+        const titleEl = document.getElementById('delVerifyModalTitle');
+        const labelEl = document.getElementById('delVerifyActionLabel');
+        const targetEl = document.getElementById('delVerifyTargetLabel');
+        const warnEl = document.getElementById('delVerifyWarningText');
+        const step1 = document.getElementById('delVerifyStep1');
+        const step2 = document.getElementById('delVerifyStep2');
+        const err1 = document.getElementById('delVerifySendError');
+        const err2 = document.getElementById('delVerifyOtpError');
+        const otpInput = document.getElementById('delVerifyOtpInput');
+        const sendBtn = document.getElementById('btnSendDeleteOtp');
+        const confirmBtn = document.getElementById('btnConfirmVerifiedDelete');
+
+        if (titleEl) titleEl.textContent = config.modalTitle || 'Verify Deletion via Email';
+        if (labelEl) labelEl.textContent = config.actionTitle || 'Permanent Deletion';
+        if (targetEl) targetEl.textContent = config.targetLabel || String(config.targetId || '');
+        if (warnEl) warnEl.textContent = config.warningText || 'This action will permanently remove the selected record.';
+
+        if (step1) step1.style.display = 'block';
+        if (step2) step2.style.display = 'none';
+        if (err1) { err1.style.display = 'none'; err1.textContent = ''; }
+        if (err2) { err2.style.display = 'none'; err2.textContent = ''; }
+        if (otpInput) otpInput.value = '';
+        if (sendBtn) {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send Verification Email';
+        }
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Verify & Permanently Delete';
+        }
+
+        if (typeof dlg.showModal === 'function') {
+            dlg.showModal();
+        } else {
+            dlg.setAttribute('open', '');
+        }
+        setTimeout(() => {
+            if (sendBtn) sendBtn.focus();
+        }, 40);
+    };
+
+    window.sendDeleteVerificationMail = async function (isResend) {
+        if (!activeDeleteConfig) return;
+
+        const sendBtn = document.getElementById('btnSendDeleteOtp');
+        const resendBtn = document.getElementById('btnResendDeleteOtp');
+        const err1 = document.getElementById('delVerifySendError');
+        const err2 = document.getElementById('delVerifyOtpError');
+        const step1 = document.getElementById('delVerifyStep1');
+        const step2 = document.getElementById('delVerifyStep2');
+        const hintEl = document.getElementById('delVerifyEmailHint');
+        const labelEl = document.getElementById('delVerifyActionLabel');
+        const targetEl = document.getElementById('delVerifyTargetLabel');
+        const warnEl = document.getElementById('delVerifyWarningText');
+        const otpInput = document.getElementById('delVerifyOtpInput');
+
+        if (err1) err1.style.display = 'none';
+        if (err2) err2.style.display = 'none';
+
+        if (!isResend && sendBtn) {
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending Email...';
+        }
+        if (isResend && resendBtn) {
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Sending...';
+        }
+
+        try {
+            const requestUrl = activeDeleteConfig.requestOtpEndpoint || '/api/delete-verify/request';
+            const res = await fetch(requestUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    actionType: activeDeleteConfig.actionType,
+                    targetId: activeDeleteConfig.targetId
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.error || 'Could not send deletion verification email.');
+            }
+
+            if (data.actionLabel && labelEl) labelEl.textContent = data.actionLabel;
+            if (data.targetLabel && targetEl) targetEl.textContent = data.targetLabel;
+            if (data.impactSummary && warnEl) warnEl.textContent = data.impactSummary;
+            if (hintEl && data.emailHint) hintEl.textContent = data.emailHint;
+
+            if (step1) step1.style.display = 'none';
+            if (step2) step2.style.display = 'block';
+            if (otpInput) {
+                otpInput.value = '';
+                setTimeout(() => otpInput.focus(), 50);
+            }
+            startResendCooldown(30);
+        } catch (err) {
+            if (isResend && err2) {
+                err2.textContent = err.message;
+                err2.style.display = 'block';
+                unlockResendImmediately();
+            } else if (err1) {
+                err1.textContent = err.message;
+                err1.style.display = 'block';
+            }
+        } finally {
+            if (sendBtn) {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send Verification Email';
+            }
+        }
+    };
+
+    window.confirmVerifiedDeletionSubmit = async function (event) {
+        if (event) event.preventDefault();
+        if (!activeDeleteConfig) return;
+
+        const otpInput = document.getElementById('delVerifyOtpInput');
+        const err2 = document.getElementById('delVerifyOtpError');
+        const confirmBtn = document.getElementById('btnConfirmVerifiedDelete');
+
+        const otp = String(otpInput ? otpInput.value : '').trim();
+        if (!/^\d{6}$/.test(otp)) {
+            if (err2) {
+                err2.textContent = 'Please enter the valid 6-digit numeric code sent to your email.';
+                err2.style.display = 'block';
+            }
+            if (otpInput) otpInput.focus();
+            return;
+        }
+
+        if (err2) err2.style.display = 'none';
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Verifying & Deleting...';
+        }
+
+        const currentCfg = activeDeleteConfig;
+
+        try {
+            const headers = Object.assign({
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Delete-OTP': otp
+            }, currentCfg.headers || {});
+
+            const res = await fetch(currentCfg.endpoint, {
+                method: currentCfg.method || 'DELETE',
+                headers,
+                body: JSON.stringify({ deleteOtp: otp })
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                const errCode = data.code || '';
+                if (errCode === 'DELETE_OTP_EXPIRED' || errCode === 'DELETE_OTP_EXHAUSTED' || errCode === 'DELETE_OTP_MISSING') {
+                    unlockResendImmediately();
+                }
+                throw new Error(data.error || 'Deletion verification failed.');
+            }
+
+            const onSuccessCb = currentCfg.onSuccess;
+            window.closeVerifiedDeleteModal();
+            if (typeof onSuccessCb === 'function') {
+                onSuccessCb(data);
+            }
+        } catch (err) {
+            if (err2) {
+                err2.textContent = err.message;
+                err2.style.display = 'block';
+            }
+            if (otpInput) {
+                otpInput.focus();
+                otpInput.select();
+            }
+        } finally {
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Verify & Permanently Delete';
+            }
+        }
+    };
+
+    const delDlg = document.getElementById('deleteEmailVerifyModal');
+    if (delDlg) {
+        delDlg.addEventListener('close', () => {
+            clearResendTimer();
+            activeDeleteConfig = null;
+        });
+
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+            let pressedOutside = false;
+            const outside = (ev) => {
+                const r = delDlg.getBoundingClientRect();
+                return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+            };
+            delDlg.addEventListener('pointerdown', (ev) => { pressedOutside = outside(ev); });
+            delDlg.addEventListener('pointerup', (ev) => {
+                if (pressedOutside && outside(ev)) delDlg.close();
+            });
+        }
+    }
+})();
+</script>
+<% } %>
+
+

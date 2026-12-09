@@ -1153,23 +1153,20 @@
             }
         }
 
-        async function deleteFolder(folderId, folderName) {
-            const ok = confirm(`Are you sure you want to permanently delete folder "${folderName}"?`);
-            if (!ok) return;
-            try {
-                const res = await fetch('/api/folders/' + encodeURIComponent(folderId), {
-                    method: 'DELETE'
-                });
-                const data = await res.json();
-                if (data.success) {
+        function deleteFolder(folderId, folderName) {
+            window.openVerifiedDeleteModal({
+                actionType: 'folder',
+                targetId: String(folderId),
+                targetLabel: folderName,
+                actionTitle: 'Delete Folder / Batch',
+                warningText: `Are you sure you want to permanently delete folder "${folderName}"?`,
+                endpoint: '/api/folders/' + encodeURIComponent(folderId),
+                method: 'DELETE',
+                onSuccess: function () {
                     alert(`Folder "${folderName}" deleted successfully.`);
                     window.location.href = '/jee';
-                } else {
-                    alert(data.error || 'Failed to delete folder');
                 }
-            } catch (err) {
-                alert(err.message);
-            }
+            });
         }
 
         async function deleteCurrentActiveFolder() {
@@ -1238,31 +1235,21 @@
             }
         }
 
-        async function deleteJeePaper(id, title) {
-            const c1 = confirm(`[1/3 CONFIRMATION REQUIRED]\n\nAre you sure you want to permanently DELETE JEE Paper "${title}"?\n\nThis will remove the paper, all graded submissions, and all stored OMR scans.`);
-            if (!c1) return;
-
-            const c2 = confirm(`[2/3 WARNING: CATASTROPHIC DATA LOSS]\n\nAll student marks, rankings, and Cloudinary OMR image copies will be PERMANENTLY DESTROYED.\n\nAre you sure you want to proceed?`);
-            if (!c2) return;
-
-            const c3 = confirm(`[3/3 FINAL CONFIRMATION]\n\nFinal check: Type or confirm to permanently delete JEE Paper "${title}" and all its data immediately.`);
-            if (!c3) return;
-
-            try {
-                const res = await fetch('/api/paper/' + encodeURIComponent(id), {
-                    method: 'DELETE'
-                });
-                const data = await res.json();
-                if (data.success) {
+        function deleteJeePaper(id, title) {
+            window.openVerifiedDeleteModal({
+                actionType: 'paper',
+                targetId: String(id),
+                targetLabel: title,
+                actionTitle: 'Delete JEE Paper & All Results',
+                warningText: `All student marks, rankings, and Cloudinary OMR images for JEE Paper "${title}" will be permanently deleted.`,
+                endpoint: '/api/paper/' + encodeURIComponent(id),
+                method: 'DELETE',
+                onSuccess: function () {
                     const card = document.getElementById('card-' + id);
                     if (card) card.remove();
                     filterPapersInsideFolder('');
-                } else {
-                    alert('Error: ' + (data.error || 'Failed to delete paper'));
                 }
-            } catch (err) {
-                alert('Request failed: ' + err.message);
-            }
+            });
         }
 
         // Handle browser Back / Forward buttons

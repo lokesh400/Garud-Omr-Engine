@@ -342,6 +342,79 @@ class BrevoMailPool {
             textContent
         });
     }
+
+    /**
+     * Sends Deletion Verification OTP email before permanently deleting any record
+     */
+    async sendDeleteVerificationOtpEmail({ toEmail, toName, otp, actionLabel, targetLabel, impactSummary, requestedBy = '', expiresMinutes = 10 }) {
+        const safeAction = String(actionLabel || 'Permanent Deletion');
+        const safeTarget = String(targetLabel || 'Selected Item');
+        const subject = `⚠️ Confirm Deletion OTP (${otp}): ${safeAction} • Garud OMR`;
+        const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAFC; margin: 0; padding: 24px; color: #0F172A; }
+    .card { max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #FECACA; border-radius: 12px; padding: 32px 28px; box-shadow: 0 4px 12px rgba(220,38,38,0.08); }
+    .brand { font-size: 20px; font-weight: 800; color: #DC2626; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+    .danger-badge { display: inline-block; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .title { font-size: 18px; font-weight: 700; color: #0F172A; margin: 0 0 12px 0; }
+    .text { font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 14px 0; }
+    .detail-box { background: #FFF5F5; border: 1px solid #FED7D7; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 13px; color: #334155; line-height: 1.55; }
+    .otp-box { background: #FEF2F2; border: 2px dashed #FCA5A5; border-radius: 10px; padding: 18px; text-align: center; margin: 22px 0; }
+    .otp-code { font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #B91C1C; font-family: 'Courier New', Courier, monospace; }
+    .warning { font-size: 12px; color: #991B1B; background: #FEF2F2; border-left: 3px solid #DC2626; border-radius: 4px; padding: 10px 14px; margin-top: 20px; line-height: 1.5; }
+    .footer { font-size: 11px; color: #94A3B8; text-align: center; margin-top: 24px; border-top: 1px solid #F1F5F9; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <span>⚠️ Garud OMR • Deletion Safeguard</span>
+    </div>
+    <span class="danger-badge">Permanent Deletion Verification</span>
+    <h2 class="title">${escapeHtml(safeAction)}</h2>
+    <p class="text">Hello <strong>${escapeHtml(toName || 'Administrator')}</strong>,</p>
+    <p class="text">A request was made from your portal session to permanently delete an item. Enter the One-Time Password (OTP) below to authorize this deletion:</p>
+
+    <div class="detail-box">
+      <div><strong>Action:</strong> ${escapeHtml(safeAction)}</div>
+      <div><strong>Target Item:</strong> ${escapeHtml(safeTarget)}</div>
+      ${impactSummary ? `<div><strong>Impact:</strong> ${escapeHtml(impactSummary)}</div>` : ''}
+      ${requestedBy ? `<div><strong>Requested By:</strong> ${escapeHtml(requestedBy)}</div>` : ''}
+    </div>
+
+    <div class="otp-box">
+      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #DC2626; margin-bottom: 6px; letter-spacing: 1px;">Deletion Verification Code</div>
+      <div class="otp-code">${otp}</div>
+    </div>
+
+    <p class="text" style="font-size: 13px;">This verification code expires in <strong>${expiresMinutes} minutes</strong> and applies strictly to this item only.</p>
+
+    <div class="warning">
+      <strong>Irreversible Action Warning:</strong> Once verified, deleted papers, student OMR records, cloud images, folders, or user accounts cannot be recovered. If you did not request this deletion, ignore this email and review your account security immediately.
+    </div>
+
+    <div class="footer">
+      &copy; ${new Date().getFullYear()} Garud Classes OMR Examination &amp; Evaluation System. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>
+        `;
+
+        const textContent = `DELETION VERIFICATION OTP: ${otp}. Action: ${safeAction}. Target: ${safeTarget}. ${impactSummary || ''} This code expires in ${expiresMinutes} minutes. If you did not request this deletion, ignore this email.`;
+
+        return this.sendEmail({
+            toEmail,
+            toName,
+            subject,
+            htmlContent,
+            textContent
+        });
+    }
 }
 
 function escapeHtml(str) {

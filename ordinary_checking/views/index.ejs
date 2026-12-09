@@ -743,15 +743,16 @@
                             </div>
 
                             <% if ((papers || []).length > 1) { %>
-                                <form action="/ordinary/paper/<%= p.id %>/delete" method="POST" style="display: inline; margin: 0;"
-                                      onsubmit="return confirm('Remove paper from portal? (Google Sheet tabs are kept safe)');">
-                                    <button type="submit" class="btn-action-pill btn-act-delete" title="Delete paper from local portal">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                        </svg>
-                                    </button>
-                                </form>
+                                <button type="button" class="btn-action-pill btn-act-delete"
+                                    data-paper-id="<%= p.id %>"
+                                    data-paper-title="<%= p.title %>"
+                                    onclick="openOrdinaryDeleteModal(this.dataset.paperId, this.dataset.paperTitle)"
+                                    title="Delete paper from local portal">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                </button>
                             <% } %>
                         </div>
                     </div>
@@ -844,7 +845,130 @@
         </div>
     </dialog>
 
+    <!-- Email Verification Modal for Ordinary Paper Deletion -->
+    <dialog id="ordinaryDeleteModal" class="script-modal-dialog" closedby="any" aria-labelledby="ordDelModalTitle" style="max-width: 460px;">
+        <div style="padding: 14px 18px; border-bottom: 1px solid #FECACA; background: #FEF2F2; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 id="ordDelModalTitle" style="margin: 0; font-size: 1rem; font-weight: 700; color: #7F1D1D;">Verify Deletion via Email</h1>
+                <div style="font-size: 0.76rem; color: #991B1B;">Email OTP confirmation is required before deleting</div>
+            </div>
+            <button type="button" onclick="closeOrdinaryDeleteModal()" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B; padding: 4px; line-height: 1;" aria-label="Close deletion verification modal">&times;</button>
+        </div>
+        <div style="padding: 18px;">
+            <div style="background: #FFF5F5; border: 1px solid #FED7D7; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.83rem; color: #334155;">
+                <div style="font-weight: 700; color: #0F172A;" id="ordDelTargetTitle">Paper</div>
+                <div style="color: #64748B; margin-top: 2px;">Removes paper from local portal list (Google Sheet tabs remain safe).</div>
+            </div>
+
+            <div id="ordDelStep1">
+                <div id="ordDelErr1" role="alert" style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;"></div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-outline" onclick="closeOrdinaryDeleteModal()">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="ordBtnSendOtp" onclick="sendOrdinaryDeleteOtp()" style="background: #DC2626; border-color: #DC2626;">Send Verification Email</button>
+                </div>
+            </div>
+
+            <form id="ordDelStep2" onsubmit="confirmOrdinaryDeleteSubmit(event)" style="display: none;">
+                <div style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; margin-bottom: 12px;">
+                    Code sent to <strong id="ordDelEmailHint">admin email</strong>.
+                </div>
+                <label for="ordDelOtpInput" style="display: block; font-size: 0.82rem; font-weight: 700; color: #1E293B; margin-bottom: 6px;">Enter 6-Digit Email OTP</label>
+                <input type="text" id="ordDelOtpInput" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" placeholder="------" required
+                       style="width: 100%; box-sizing: border-box; text-align: center; font-size: 1.5rem; letter-spacing: 8px; font-family: monospace; font-weight: 800; padding: 9px 12px; border: 2px solid #CBD5E1; border-radius: 8px; color: #B91C1C; margin-bottom: 10px;">
+                <div id="ordDelErr2" role="alert" style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <button type="button" id="ordBtnResend" onclick="sendOrdinaryDeleteOtp(true)" style="background: none; border: none; color: #2563EB; font-weight: 600; font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0;">Resend Email</button>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-outline" onclick="closeOrdinaryDeleteModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="ordBtnConfirmDel" style="background: #DC2626; border-color: #DC2626;">Verify &amp; Delete</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
     <script>
+        let ordTargetDeleteId = '';
+
+        function openOrdinaryDeleteModal(paperId, paperTitle) {
+            ordTargetDeleteId = String(paperId || '');
+            document.getElementById('ordDelTargetTitle').textContent = paperTitle || ordTargetDeleteId;
+            document.getElementById('ordDelStep1').style.display = 'block';
+            document.getElementById('ordDelStep2').style.display = 'none';
+            document.getElementById('ordDelErr1').style.display = 'none';
+            document.getElementById('ordDelErr2').style.display = 'none';
+            document.getElementById('ordDelOtpInput').value = '';
+            const dlg = document.getElementById('ordinaryDeleteModal');
+            if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+        }
+
+        function closeOrdinaryDeleteModal() {
+            ordTargetDeleteId = '';
+            const dlg = document.getElementById('ordinaryDeleteModal');
+            if (dlg && typeof dlg.close === 'function' && dlg.open) dlg.close();
+        }
+
+        async function sendOrdinaryDeleteOtp(isResend) {
+            if (!ordTargetDeleteId) return;
+            const err1 = document.getElementById('ordDelErr1');
+            const err2 = document.getElementById('ordDelErr2');
+            const btn = document.getElementById('ordBtnSendOtp');
+            err1.style.display = 'none';
+            err2.style.display = 'none';
+            if (!isResend && btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+            try {
+                const res = await fetch('/ordinary/delete-verify/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ targetId: ordTargetDeleteId })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Could not send verification email.');
+                document.getElementById('ordDelEmailHint').textContent = data.emailHint || 'admin email';
+                document.getElementById('ordDelStep1').style.display = 'none';
+                document.getElementById('ordDelStep2').style.display = 'block';
+                setTimeout(() => document.getElementById('ordDelOtpInput').focus(), 40);
+            } catch (err) {
+                const box = isResend ? err2 : err1;
+                box.textContent = err.message;
+                box.style.display = 'block';
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Send Verification Email'; }
+            }
+        }
+
+        async function confirmOrdinaryDeleteSubmit(e) {
+            e.preventDefault();
+            const otp = String(document.getElementById('ordDelOtpInput').value || '').trim();
+            const err2 = document.getElementById('ordDelErr2');
+            const btn = document.getElementById('ordBtnConfirmDel');
+            if (!/^\d{6}$/.test(otp)) {
+                err2.textContent = 'Please enter the valid 6-digit OTP sent to your email.';
+                err2.style.display = 'block';
+                return;
+            }
+            err2.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+            try {
+                const res = await fetch('/ordinary/paper/' + encodeURIComponent(ordTargetDeleteId) + '/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Delete-OTP': otp },
+                    body: JSON.stringify({ deleteOtp: otp })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Verification failed.');
+                closeOrdinaryDeleteModal();
+                window.location.href = '/ordinary?message=' + encodeURIComponent(data.message || 'Paper removed.');
+            } catch (err) {
+                err2.textContent = err.message;
+                err2.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Verify & Delete';
+            }
+        }
+
         function openScriptModal() {
             const modal = document.getElementById('scriptModal');
             if (modal) {

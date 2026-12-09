@@ -42,6 +42,7 @@ const resultsRoutes = require('./routes/resultsRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const ordinaryRoutes = require('./ordinary_checking/routes');
 const whatsappRoutes = require('./routes/whatsappRoutes');
+const deleteVerifyRoutes = require('./routes/deleteVerifyRoutes');
 
 const app = express();
 
@@ -126,6 +127,7 @@ app.use('/', paperRoutes);
 app.use('/', scanRoutes);
 app.use('/', resultsRoutes);
 app.use('/', studentRoutes);
+app.use('/', deleteVerifyRoutes);
 app.use('/ordinary', ordinaryRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 

@@ -9,6 +9,7 @@ const {
     requireAdminOrTeacher,
     validateIdParam
 } = require('../middleware/auth');
+const { requireDeleteEmailVerification } = require('../middleware/deleteVerification');
 const {
     getAllFolders,
     deletePaperAndAllSubmissions,
@@ -134,7 +135,7 @@ router.post('/paper/new', requireAdmin, async (req, res) => {
 });
 
 // Delete Entire Paper + All its Submissions & Cloudinary OMR Images
-router.delete('/api/paper/:id', requireAdmin, async (req, res) => {
+router.delete('/api/paper/:id', requireAdmin, requireDeleteEmailVerification('paper'), async (req, res) => {
     try {
         const result = await deletePaperAndAllSubmissions(req.params.id);
         res.json({
@@ -148,7 +149,7 @@ router.delete('/api/paper/:id', requireAdmin, async (req, res) => {
     }
 });
 
-router.post('/paper/:id/delete', requireAdmin, async (req, res) => {
+router.post('/paper/:id/delete', requireAdmin, requireDeleteEmailVerification('paper'), async (req, res) => {
     try {
         const result = await deletePaperAndAllSubmissions(req.params.id);
         const redirectUrl = (result.exam_type === 'jee' || /jee/i.test(result.title || '')) ? '/jee' : '/';
@@ -206,7 +207,7 @@ router.post('/api/folders', requireAdmin, async (req, res) => {
 });
 
 // Delete a Section / Batch / Folder (Admin only)
-router.delete('/api/folders/:id', requireAdmin, async (req, res) => {
+router.delete('/api/folders/:id', requireAdmin, requireDeleteEmailVerification('folder'), async (req, res) => {
     try {
         const id = req.params.id;
         const folder = await Folder.findById(id) || await Folder.findOne({ _id: id }) || await Folder.findOne({ name: id });

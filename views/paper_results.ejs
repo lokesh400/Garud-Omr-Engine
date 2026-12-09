@@ -3040,10 +3040,10 @@
 
                     <!-- 3. Sections to Include -->
                     <fieldset class="export-fieldset">
-                        <legend class="export-legend">3. Sections to Include (Max Marks at Top &rarr; Obtained Marks)</legend>
+                        <legend class="export-legend">3. Sections to Include</legend>
                         <div style="display: flex; align-items: center; justify-content: space-between; margin: 2px 0 8px; gap: 8px; flex-wrap: wrap;">
                             <span style="font-size: 0.76rem; color: #64748B;">
-                                Each selected section shows <strong>Max Marks</strong> at top &amp; <strong>Obtained Marks</strong> below.
+                                Select which sections to include (shown as <strong>Section ( Max Marks )</strong>).
                             </span>
                             <div style="display: inline-flex; gap: 8px;">
                                 <button type="button" onclick="toggleAllExportSections(true)"
@@ -3073,7 +3073,7 @@
 
                         <label class="export-check-pill" for="expIncludeTotal" style="margin-top: 10px; background: #EFF6FF; border-color: #BFDBFE;">
                             <input type="checkbox" id="expIncludeTotal" checked onchange="onExportConfigChange()">
-                            <span style="color: #1E3A8A;">Include <strong>Total</strong> of All Selected Sections at Last Column (Max &amp; Obtained Marks)</span>
+                            <span style="color: #1E3A8A;">Include <strong>Total</strong> of All Selected Sections at Last Column (e.g. <strong>Total ( 720 )</strong>)</span>
                         </label>
                     </fieldset>
 
@@ -4747,32 +4747,23 @@
                 if (bar) bar.style.display = 'none';
             }
 
-            async function deleteSubmission(id, rollNumber) {
-                // Triple confirmation before deleting OMR sheet
-                const c1 = confirm(`[1/3 CONFIRMATION REQUIRED]\n\nAre you sure you want to delete the OMR copy for student "${rollNumber}"?\n\nThis will remove the evaluation record from MongoDB and delete the image from Cloudinary.`);
-                if (!c1) return;
-
-                const c2 = confirm(`[2/3 WARNING: PERMANENT DATA PURGE]\n\nDeleting will permanently purge student "${rollNumber}"'s sheet and evaluation marks. This cannot be undone.\n\nDo you want to continue?`);
-                if (!c2) return;
-
-                const c3 = confirm(`[3/3 FINAL CONFIRMATION]\n\nFinal check: Are you absolutely certain you want to delete "${rollNumber}"'s OMR copy now?`);
-                if (!c3) return;
-
-                try {
-                    const res = await fetch('/api/submission/' + encodeURIComponent(id), {
-                        method: 'DELETE'
-                    });
-                    const data = await res.json();
-                    if (data.success) {
+            function deleteSubmission(id, rollNumber) {
+                window.openVerifiedDeleteModal({
+                    actionType: 'submission',
+                    targetId: String(id),
+                    targetLabel: `Roll ${rollNumber}`,
+                    actionTitle: 'Delete Student OMR Copy',
+                    warningText: `This will permanently delete the evaluation record and Cloudinary scan image for Roll "${rollNumber}".`,
+                    endpoint: '/api/submission/' + encodeURIComponent(id),
+                    method: 'DELETE',
+                    onSuccess: function () {
+                        const omrDlg = document.getElementById('omrModal');
+                        if (omrDlg && omrDlg.open) omrDlg.close();
                         const row = document.getElementById('row-' + id);
                         if (row) row.remove();
                         window.location.reload();
-                    } else {
-                        alert('Error: ' + (data.error || 'Failed to delete'));
                     }
-                } catch (err) {
-                    alert('Request failed: ' + err.message);
-                }
+                });
             }
 
             function deleteCurrentModalSubmission() {
@@ -4782,31 +4773,20 @@
                 deleteSubmission(id, roll);
             }
 
-            async function deleteEntirePaper() {
-                // Triple confirmation before deleting entire paper
-                const c1 = confirm(`[1/3 CONFIRMATION REQUIRED]\n\nAre you sure you want to permanently DELETE this entire paper: "<%= paper.title %>"?\n\nThis will delete the paper, all graded submissions, and all stored OMR scans.`);
-                if (!c1) return;
-
-                const c2 = confirm(`[2/3 WARNING: CATASTROPHIC DATA LOSS]\n\nAll student marks, rankings, and Cloudinary OMR image copies will be PERMANENTLY DESTROYED.\n\nAre you sure you want to proceed?`);
-                if (!c2) return;
-
-                const c3 = confirm(`[3/3 FINAL CONFIRMATION]\n\nFinal check: Type or confirm to permanently delete paper "<%= paper.title %>" and all its data immediately.`);
-                if (!c3) return;
-
-                try {
-                    const res = await fetch('/api/paper/' + encodeURIComponent(PAPER_ID), {
-                        method: 'DELETE'
-                    });
-                    const data = await res.json();
-                    if (data.success) {
+            function deleteEntirePaper() {
+                window.openVerifiedDeleteModal({
+                    actionType: 'paper',
+                    targetId: PAPER_ID,
+                    targetLabel: PAPER_TITLE,
+                    actionTitle: 'Delete Exam Paper & All Results',
+                    warningText: `All student marks, rankings, and Cloudinary OMR images for "${PAPER_TITLE}" will be permanently deleted.`,
+                    endpoint: '/api/paper/' + encodeURIComponent(PAPER_ID),
+                    method: 'DELETE',
+                    onSuccess: function (data) {
                         alert(data.message || 'Paper deleted successfully.');
                         window.location.href = '<%= (paper.exam_type === "jee" || /jee/i.test(paper.title || "")) ? "/jee" : "/" %>';
-                    } else {
-                        alert('Error: ' + (data.error || 'Failed to delete paper'));
                     }
-                } catch (err) {
-                    alert('Request failed: ' + err.message);
-                }
+                });
             }
 
             function filterResultsTable() {
@@ -4913,35 +4893,24 @@
                 const showTotal = incTotal && selectedSecs.length > 0;
                 const sumMax = selectedSecs.reduce((acc, s) => acc + s.max, 0);
 
-                let r1 = '';
-                let r2 = '';
-                let r3 = '';
+                let thCells = '';
 
-                if (incRank) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Rank</th>'; }
-                if (incRoll) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Roll No.</th>'; }
-                if (incName) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Student Name</th>'; }
+                if (incRank) thCells += '<th style="background:#F1F5F9;">Rank</th>';
+                if (incRoll) thCells += '<th style="background:#F1F5F9;">Roll No.</th>';
+                if (incName) thCells += '<th style="background:#F1F5F9;">Student Name</th>';
 
                 selectedSecs.forEach(s => {
-                    r1 += `<th style="background:#E2E8F0; color:#0F172A;">${escapeClientHtml(s.name)}</th>`;
-                    r2 += `<th style="background:#EFF6FF; color:#1D4ED8;">Max Marks: ${s.max}</th>`;
-                    r3 += `<th style="background:#F8FAFC; color:#475569; font-weight:600;">Obtained Marks</th>`;
+                    thCells += `<th style="background:#F1F5F9; color:#0F172A;">${escapeClientHtml(s.name)} ( ${s.max} )</th>`;
                 });
 
                 if (showTotal) {
-                    r1 += '<th style="background:#DBEAFE; color:#1E3A8A;">Total</th>';
-                    r2 += `<th style="background:#EFF6FF; color:#1E40AF;">Max Marks: ${sumMax}</th>`;
-                    r3 += '<th style="background:#F0F9FF; color:#1E3A8A; font-weight:700;">Obtained Marks</th>';
+                    thCells += `<th style="background:#DBEAFE; color:#1E3A8A;">Total ( ${sumMax} )</th>`;
                 }
 
-                if (incAcc) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Accuracy (%)</th>'; }
-                if (incStats) { r1 += '<th rowspan="3" style="background:#F1F5F9;">C / W / U</th>'; }
+                if (incAcc) thCells += '<th style="background:#F1F5F9;">Accuracy (%)</th>';
+                if (incStats) thCells += '<th style="background:#F1F5F9;">C / W / U</th>';
 
-                const hasTier = selectedSecs.length > 0;
-                const theadHtml = hasTier
-                    ? `<thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead>`
-                    : `<thead><tr>${r1.replace(/rowspan="3"/g, '')}</tr></thead>`;
-
-                previewWrap.innerHTML = `<table class="export-preview-table">${theadHtml}</table>`;
+                previewWrap.innerHTML = `<table class="export-preview-table"><thead><tr>${thCells}</tr></thead></table>`;
             }
 
             function submitCustomExport(e) {

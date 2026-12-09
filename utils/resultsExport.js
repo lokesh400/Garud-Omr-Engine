@@ -395,57 +395,24 @@ function buildCustomResultsCsv(prepared) {
     } = prepared;
 
     const showTotal = options.includeTotal && selectedSections.length > 0;
-    const hasScoreColumns = selectedSections.length > 0 || showTotal;
 
-    const row1 = [];
-    const row2 = [];
-    const row3 = [];
-
-    if (options.includeRank) {
-        row1.push('Rank');
-        row2.push('');
-        row3.push('');
-    }
-    if (options.includeRoll) {
-        row1.push('Roll Number');
-        row2.push('');
-        row3.push('');
-    }
-    if (options.includeName) {
-        row1.push('Student Name');
-        row2.push('');
-        row3.push('');
-    }
+    const headers = [];
+    if (options.includeRank) headers.push('Rank');
+    if (options.includeRoll) headers.push('Roll Number');
+    if (options.includeName) headers.push('Student Name');
 
     selectedSections.forEach(sec => {
-        row1.push(sec.sectionName);
-        row2.push(`Max Marks: ${formatScoreValue(sec.maxMarks)}`);
-        row3.push('Obtained Marks');
+        headers.push(`${sec.sectionName} ( ${formatScoreValue(sec.maxMarks)} )`);
     });
 
     if (showTotal) {
-        row1.push('Total');
-        row2.push(`Max Marks: ${formatScoreValue(totalSelectedMaxMarks)}`);
-        row3.push('Obtained Marks');
+        headers.push(`Total ( ${formatScoreValue(totalSelectedMaxMarks)} )`);
     }
 
-    if (options.includeAccuracy) {
-        row1.push('Accuracy (%)');
-        row2.push('');
-        row3.push('');
-    }
+    if (options.includeAccuracy) headers.push('Accuracy (%)');
+    if (options.includeStats) headers.push('Correct', 'Wrong', 'Unattempted');
 
-    if (options.includeStats) {
-        row1.push('Correct', 'Wrong', 'Unattempted');
-        row2.push('', '', '');
-        row3.push('', '', '');
-    }
-
-    const lines = [row1.map(c => escapeCsvText(c)).join(',')];
-    if (hasScoreColumns) {
-        lines.push(row2.map(c => escapeCsvText(c)).join(','));
-        lines.push(row3.map(c => escapeCsvText(c)).join(','));
-    }
+    const lines = [headers.map(c => escapeCsvText(c)).join(',')];
 
     rows.forEach(r => {
         const cells = [];
@@ -484,13 +451,10 @@ function buildCustomResultsPdf(prepared) {
         try {
             const {
                 paperTitle,
-                paperSubject,
-                paperCategory,
                 options,
                 selectedSections,
                 totalSelectedMaxMarks,
-                rows,
-                summary
+                rows
             } = prepared;
 
             const showTotal = options.includeTotal && selectedSections.length > 0;
@@ -508,26 +472,31 @@ function buildCustomResultsPdf(prepared) {
             }
 
             selectedSections.forEach((sec, idx) => {
+                const maxStr = formatScoreValue(sec.maxMarks);
+                const cleanName = toPdfSafeText(sec.sectionName, `Section ${idx + 1}`);
                 columns.push({
                     key: `sec_${idx}`,
                     type: 'section',
-                    label: toPdfSafeText(sec.sectionName, `Section ${idx + 1}`),
-                    maxMarks: sec.maxMarks,
+                    label: cleanName,
+                    maxText: `( ${maxStr} )`,
+                    fullLabel: `${cleanName} ( ${maxStr} )`,
                     sectionIdx: idx,
-                    minW: 66,
-                    baseW: 84,
+                    minW: 72,
+                    baseW: 92,
                     align: 'center'
                 });
             });
 
             if (showTotal) {
+                const totalMaxStr = formatScoreValue(totalSelectedMaxMarks);
                 columns.push({
                     key: 'total',
                     type: 'total',
                     label: 'Total',
-                    maxMarks: totalSelectedMaxMarks,
+                    maxText: `( ${totalMaxStr} )`,
+                    fullLabel: `Total ( ${totalMaxStr} )`,
                     minW: 72,
-                    baseW: 90,
+                    baseW: 92,
                     align: 'center'
                 });
             }
@@ -613,140 +582,56 @@ function buildCustomResultsPdf(prepared) {
                 curX += c.width;
             });
 
-            // Draw Page 1 Report Header Banner
+            // Paper Title ONLY at top of Page 1
             let y = 26;
-
-            // Accent top stripe
-            doc.rect(marginLeft, y, usableWidth, 3).fill('#2563EB');
-            y += 9;
-
-            // Top Brand Row
-            const generatedStr = new Date().toLocaleDateString('en-IN', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric'
-            });
-
-            doc.font('Helvetica-Bold').fontSize(8).fillColor('#2563EB')
-                .text('GARUD CLASSES  |  RANKWISE EXAM RESULT SHEET', marginLeft, y, { lineBreak: false });
-
-            doc.font('Helvetica').fontSize(8).fillColor('#64748B')
-                .text(`Generated: ${generatedStr}`, marginLeft, y, { width: usableWidth, align: 'right', lineBreak: false });
-
-            y += 13;
-
-            // Paper Title
             const safeTitle = toPdfSafeText(paperTitle, 'Exam Paper');
-            doc.font('Helvetica-Bold').fontSize(14).fillColor('#0F172A');
-            doc.text(fitTextToWidth(doc, safeTitle, usableWidth), marginLeft, y, { lineBreak: false });
-            y += 19;
-
-            // Subtitle & Meta info
-            const metaParts = [];
-            if (paperSubject) metaParts.push(`Subject: ${toPdfSafeText(paperSubject)}`);
-            if (paperCategory) metaParts.push(`Batch: ${toPdfSafeText(paperCategory)}`);
-            metaParts.push('Order: Rankwise (Highest to Lowest)');
-            if (selectedSections.length > 0) {
-                metaParts.push(`Sections: ${selectedSections.map(s => toPdfSafeText(s.sectionName)).join(', ')}`);
-            }
-            doc.font('Helvetica').fontSize(8.2).fillColor('#475569');
-            doc.text(fitTextToWidth(doc, metaParts.join('   |   '), usableWidth), marginLeft, y, { lineBreak: false });
-            y += 14;
-
-            // Summary KPI Bar
-            const kpiBarHeight = 24;
-            doc.roundedRect(marginLeft, y, usableWidth, kpiBarHeight, 4).fillAndStroke('#F8FAFC', '#E2E8F0');
-            const summaryItems = [
-                `Total Students: ${summary.totalCandidates}`,
-                `Selected Max Marks: ${formatScoreValue(totalSelectedMaxMarks)}`,
-                `Highest Obtained: ${formatScoreValue(summary.highestScore)}`,
-                `Class Average: ${formatScoreValue(summary.averageScore)}`
-            ];
-            const kpiColW = usableWidth / summaryItems.length;
-            summaryItems.forEach((txt, idx) => {
-                doc.font('Helvetica-Bold').fontSize(8.2).fillColor('#1E293B')
-                    .text(txt, marginLeft + (idx * kpiColW) + 8, y + 7.5, {
-                        width: kpiColW - 16,
-                        align: idx === 0 ? 'left' : (idx === summaryItems.length - 1 ? 'right' : 'center'),
-                        lineBreak: false
-                    });
+            doc.font('Helvetica-Bold').fontSize(14.5).fillColor('#0F172A');
+            doc.text(fitTextToWidth(doc, safeTitle, usableWidth), marginLeft, y, {
+                width: usableWidth,
+                align: 'center',
+                lineBreak: false
             });
-            y += kpiBarHeight + 10;
+            y += 24;
 
-            const hasTieredHeaders = columns.some(c => c.type === 'section' || c.type === 'total');
-            const headerHeight = hasTieredHeaders ? 52 : 26;
-            const tier1H = 18;
-            const tier2H = 17;
-            const tier3H = 17;
+            // Check whether any section/total header needs 2 compact lines instead of 1
+            doc.font('Helvetica-Bold').fontSize(8.2);
+            const needsTwoLineHeader = columns.some(c =>
+                (c.type === 'section' || c.type === 'total') && doc.widthOfString(c.fullLabel) > (c.width - 8)
+            );
+            const headerHeight = needsTwoLineHeader ? 30 : 24;
 
             function drawTableHeader(startY) {
-                // Base header fill
                 doc.rect(marginLeft, startY, usableWidth, headerHeight).fill('#F1F5F9');
 
                 columns.forEach(col => {
-                    if (col.type === 'section') {
-                        // Top band: Section Name
-                        doc.rect(col.x, startY, col.width, tier1H).fill('#E2E8F0');
-                        doc.font('Helvetica-Bold').fontSize(8.2).fillColor('#0F172A');
-                        doc.text(fitTextToWidth(doc, col.label, col.width - 8), col.x + 4, startY + 5, {
-                            width: col.width - 8,
-                            align: 'center',
-                            lineBreak: false
-                        });
+                    if (col.type === 'total') {
+                        doc.rect(col.x, startY, col.width, headerHeight).fill('#DBEAFE');
+                    }
 
-                        // Middle band: Max Marks
-                        doc.rect(col.x, startY + tier1H, col.width, tier2H).fill('#EFF6FF');
-                        doc.font('Helvetica-Bold').fontSize(7.6).fillColor('#1D4ED8');
-                        doc.text(fitTextToWidth(doc, `Max Marks: ${formatScoreValue(col.maxMarks)}`, col.width - 6), col.x + 3, startY + tier1H + 4.5, {
-                            width: col.width - 6,
-                            align: 'center',
-                            lineBreak: false
-                        });
-
-                        // Bottom band: Obtained Marks
-                        doc.rect(col.x, startY + tier1H + tier2H, col.width, tier3H).fill('#F8FAFC');
-                        doc.font('Helvetica-Bold').fontSize(7.3).fillColor('#475569');
-                        doc.text(fitTextToWidth(doc, 'Obtained Marks', col.width - 6), col.x + 3, startY + tier1H + tier2H + 4.5, {
-                            width: col.width - 6,
-                            align: 'center',
-                            lineBreak: false
-                        });
-
-                        // Internal horizontal dividers
-                        doc.moveTo(col.x, startY + tier1H).lineTo(col.x + col.width, startY + tier1H).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
-                        doc.moveTo(col.x, startY + tier1H + tier2H).lineTo(col.x + col.width, startY + tier1H + tier2H).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
-                    } else if (col.type === 'total') {
-                        // Top band: Total
-                        doc.rect(col.x, startY, col.width, tier1H).fill('#DBEAFE');
-                        doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#1E3A8A')
-                            .text('Total', col.x + 3, startY + 5, {
-                                width: col.width - 6,
+                    if (col.type === 'section' || col.type === 'total') {
+                        const textColor = (col.type === 'total') ? '#1E3A8A' : '#0F172A';
+                        doc.font('Helvetica-Bold').fontSize(8.2).fillColor(textColor);
+                        const fitsSingleLine = doc.widthOfString(col.fullLabel) <= (col.width - 8);
+                        if (fitsSingleLine) {
+                            doc.text(col.fullLabel, col.x + 4, startY + (headerHeight / 2) - 4, {
+                                width: col.width - 8,
                                 align: 'center',
                                 lineBreak: false
                             });
-
-                        // Middle band: Max Marks
-                        doc.rect(col.x, startY + tier1H, col.width, tier2H).fill('#EFF6FF');
-                        doc.font('Helvetica-Bold').fontSize(7.6).fillColor('#1E40AF');
-                        doc.text(fitTextToWidth(doc, `Max Marks: ${formatScoreValue(col.maxMarks)}`, col.width - 6), col.x + 3, startY + tier1H + 4.5, {
-                            width: col.width - 6,
-                            align: 'center',
-                            lineBreak: false
-                        });
-
-                        // Bottom band: Obtained Marks
-                        doc.rect(col.x, startY + tier1H + tier2H, col.width, tier3H).fill('#F0F9FF');
-                        doc.font('Helvetica-Bold').fontSize(7.3).fillColor('#1E3A8A');
-                        doc.text(fitTextToWidth(doc, 'Obtained Marks', col.width - 6), col.x + 3, startY + tier1H + tier2H + 4.5, {
-                            width: col.width - 6,
-                            align: 'center',
-                            lineBreak: false
-                        });
-
-                        doc.moveTo(col.x, startY + tier1H).lineTo(col.x + col.width, startY + tier1H).lineWidth(0.5).strokeColor('#93C5FD').stroke();
-                        doc.moveTo(col.x, startY + tier1H + tier2H).lineTo(col.x + col.width, startY + tier1H + tier2H).lineWidth(0.5).strokeColor('#93C5FD').stroke();
+                        } else {
+                            doc.text(fitTextToWidth(doc, col.label, col.width - 8), col.x + 4, startY + 5, {
+                                width: col.width - 8,
+                                align: 'center',
+                                lineBreak: false
+                            });
+                            doc.font('Helvetica-Bold').fontSize(7.6).fillColor(textColor === '#1E3A8A' ? '#1E40AF' : '#1D4ED8');
+                            doc.text(col.maxText, col.x + 4, startY + 16.5, {
+                                width: col.width - 8,
+                                align: 'center',
+                                lineBreak: false
+                            });
+                        }
                     } else {
-                        // Identity / meta column vertically centered
                         const textY = startY + (headerHeight / 2) - 4;
                         doc.font('Helvetica-Bold').fontSize(8.2).fillColor('#0F172A');
                         doc.text(fitTextToWidth(doc, col.label, col.width - 10), col.x + 5, textY, {
@@ -757,7 +642,6 @@ function buildCustomResultsPdf(prepared) {
                     }
                 });
 
-                // Vertical column grid lines & outer border
                 columns.forEach((col, i) => {
                     if (i > 0) {
                         doc.moveTo(col.x, startY).lineTo(col.x, startY + headerHeight).lineWidth(0.6).strokeColor('#94A3B8').stroke();
@@ -854,28 +738,24 @@ function buildCustomResultsPdf(prepared) {
                 });
             }
 
-            // Stamp consistent footer on every page (temporarily disable bottom margin so PDFKit never triggers an extra blank page)
+            // Stamp clean page number footer if multi-page
             const range = doc.bufferedPageRange();
-            for (let p = 0; p < range.count; p++) {
-                doc.switchToPage(range.start + p);
-                const prevBottomMargin = doc.page.margins.bottom;
-                doc.page.margins.bottom = 0;
+            if (range.count > 1) {
+                for (let p = 0; p < range.count; p++) {
+                    doc.switchToPage(range.start + p);
+                    const prevBottomMargin = doc.page.margins.bottom;
+                    doc.page.margins.bottom = 0;
 
-                const footerY = doc.page.height - 22;
-                doc.moveTo(marginLeft, footerY - 5).lineTo(pageWidth - marginRight, footerY - 5)
-                    .lineWidth(0.5).strokeColor('#E2E8F0').stroke();
-                doc.font('Helvetica').fontSize(7.5).fillColor('#64748B');
-                doc.text(fitTextToWidth(doc, `${safeTitle}  |  Garud Classes OMR Portal`, usableWidth * 0.72), marginLeft, footerY, {
-                    lineBreak: false
-                });
-                doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#475569')
-                    .text(`Page ${p + 1} of ${range.count}`, marginLeft, footerY, {
-                        width: usableWidth,
-                        align: 'right',
-                        lineBreak: false
-                    });
+                    const footerY = doc.page.height - 22;
+                    doc.font('Helvetica').fontSize(7.5).fillColor('#64748B')
+                        .text(`Page ${p + 1} of ${range.count}`, marginLeft, footerY, {
+                            width: usableWidth,
+                            align: 'right',
+                            lineBreak: false
+                        });
 
-                doc.page.margins.bottom = prevBottomMargin;
+                    doc.page.margins.bottom = prevBottomMargin;
+                }
             }
 
             doc.end();

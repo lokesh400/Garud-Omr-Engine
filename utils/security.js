@@ -111,6 +111,13 @@ const resetPasswordLimiter = new RateLimiter({
     message: 'Too many invalid verification attempts. For security, access is temporarily locked for 15 minutes.'
 });
 
+// Deletion Email OTP Limiter: Max 25 OTP email requests per 15 minutes per IP
+const deleteVerifyLimiter = new RateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 25,
+    message: 'Too many deletion verification requests. Please wait a few minutes before requesting another email.'
+});
+
 // Two-Factor Authentication Limiter: Max 8 verification attempts per 15 minutes per IP
 const twoFactorLimiter = new RateLimiter({
     windowMs: 15 * 60 * 1000,
@@ -381,6 +388,7 @@ module.exports = {
     forgotPasswordLimiter,
     resetPasswordLimiter,
     twoFactorLimiter,
+    deleteVerifyLimiter,
     passwordChangeLimiter,
     apiLimiter,
     scanLimiter,
