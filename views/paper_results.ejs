@@ -778,6 +778,15 @@
             color: #FFFFFF;
         }
 
+        dialog:modal {
+            overscroll-behavior: contain;
+        }
+
+        dialog::backdrop {
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+
         /* Hard Recheck Dialog Styles */
         dialog.hard-recheck-dialog {
             border: 1px solid var(--border-color);
@@ -798,6 +807,184 @@
         dialog.hard-recheck-dialog::backdrop {
             background: rgba(15, 23, 42, 0.65);
             backdrop-filter: blur(4px);
+        }
+
+        /* Export Options Dialog Styles */
+        dialog.export-dialog {
+            width: min(650px, calc(100vw - 24px));
+            max-height: 92vh;
+            max-height: 92dvh;
+            overflow: hidden;
+        }
+
+        .btn-export-close {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-xs);
+            border: 1px solid var(--border-color);
+            background: #FFFFFF;
+            color: #475569;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-export-close:hover {
+            background: #FEE2E2;
+            border-color: #FECACA;
+            color: #DC2626;
+        }
+
+        .export-modal-body {
+            padding: 1.15rem 1.35rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 0;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .export-fieldset {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 0.95rem 0.9rem;
+            margin: 0;
+            background: #FFFFFF;
+        }
+
+        .export-legend {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #334155;
+            padding: 0 6px;
+        }
+
+        .export-format-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .export-format-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            background: #FFFFFF;
+            transition: var(--transition);
+            min-height: 48px;
+        }
+
+        .export-format-card:hover {
+            border-color: #93C5FD;
+            background: #F8FAFC;
+        }
+
+        .export-format-card.active {
+            border-color: var(--primary);
+            background: #EFF6FF;
+        }
+
+        .export-format-card.active-pdf {
+            border-color: #DC2626;
+            background: #FEF2F2;
+        }
+
+        .export-check-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .export-check-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xs);
+            background: var(--surface-subtle);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-main);
+            min-height: 36px;
+            transition: var(--transition);
+            user-select: none;
+        }
+
+        .export-check-pill:hover {
+            border-color: #93C5FD;
+            background: #FFFFFF;
+        }
+
+        .export-check-pill input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .export-sec-pill {
+            justify-content: space-between;
+        }
+
+        .export-sec-max {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #1D4ED8;
+            background: #DBEAFE;
+            padding: 1px 6px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .export-options-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 560px) {
+            .export-format-grid,
+            .export-options-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .export-preview-wrap {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: #F8FAFC;
+            padding: 8px 10px;
+            overflow-x: auto;
+        }
+
+        .export-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.72rem;
+            text-align: center;
+            background: #FFFFFF;
+        }
+
+        .export-preview-table th,
+        .export-preview-table td {
+            border: 1px solid #CBD5E1;
+            padding: 4px 6px;
+            white-space: nowrap;
         }
 
         .recheck-modal-header {
@@ -1499,8 +1686,8 @@
                             </a>
                             <% } %>
 
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="exportResultsToCsv()"
-                                    title="Download Detailed Section-Wise Results CSV">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="openExportModal('csv')"
+                                    title="Customize & Download Rankwise Results CSV">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
                                         aria-hidden="true">
@@ -1509,6 +1696,20 @@
                                         <line x1="12" y1="15" x2="12" y2="3"></line>
                                     </svg>
                                     Export CSV
+                                </button>
+
+                                <button type="button" class="btn btn-sm" onclick="openExportModal('pdf')"
+                                    style="background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;"
+                                    title="Customize & Download Formatted Rankwise Results PDF">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    </svg>
+                                    Export PDF
                                 </button>
 
                                 <% const canSendWaResults=(typeof currentUser !=='undefined' && currentUser &&
@@ -2750,6 +2951,185 @@
                     Anti-ban protection: 4-8s jitter delay between student scorecards.
                 </div>
             </div>
+        </dialog>
+
+        <!-- Customize & Export Rankwise Results (PDF / CSV) Dialog -->
+        <% const modalExportSecs = (typeof exportSections !== 'undefined' && Array.isArray(exportSections)) ? exportSections : []; %>
+        <dialog id="exportResultsModal" class="hard-recheck-dialog export-dialog" closedby="any" aria-labelledby="exportModalTitle">
+            <div class="recheck-modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div
+                        style="width: 34px; height: 34px; border-radius: 8px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; border: 1px solid #BFDBFE;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 id="exportModalTitle"
+                            style="font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--text-main);">
+                            Download Rankwise Results
+                        </h1>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500;">
+                            Arranged highest to lowest marks &middot; Choose columns &amp; sections to include
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-export-close" onclick="closeExportModal()" aria-label="Close export options dialog">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="exportResultsForm" onsubmit="submitCustomExport(event)" style="display: flex; flex-direction: column; min-height: 0; flex: 1;">
+                <div class="export-modal-body">
+                    <!-- 1. File Format -->
+                    <fieldset class="export-fieldset">
+                        <legend class="export-legend">1. File Format</legend>
+                        <div class="export-format-grid">
+                            <label class="export-format-card active-pdf" id="expCardPdf" for="expFormatPdf">
+                                <input type="radio" name="expFormat" id="expFormatPdf" value="pdf" checked
+                                    onchange="onExportConfigChange()" style="accent-color: #DC2626;">
+                                <div>
+                                    <div style="font-size: 0.88rem; font-weight: 700; color: #0F172A;">PDF Document (.pdf)</div>
+                                    <div style="font-size: 0.74rem; color: #64748B;">Printable rankwise mark sheet</div>
+                                </div>
+                            </label>
+                            <label class="export-format-card" id="expCardCsv" for="expFormatCsv">
+                                <input type="radio" name="expFormat" id="expFormatCsv" value="csv"
+                                    onchange="onExportConfigChange()" style="accent-color: #2563EB;">
+                                <div>
+                                    <div style="font-size: 0.88rem; font-weight: 700; color: #0F172A;">CSV Spreadsheet (.csv)</div>
+                                    <div style="font-size: 0.74rem; color: #64748B;">Excel &amp; Google Sheets compatible</div>
+                                </div>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <!-- 2. Student Columns -->
+                    <fieldset class="export-fieldset">
+                        <legend class="export-legend">2. Student Columns to Include</legend>
+                        <div class="export-check-grid">
+                            <label class="export-check-pill" for="expIncludeRank">
+                                <input type="checkbox" id="expIncludeRank" checked onchange="onExportConfigChange()">
+                                <span>Rank (1, 2, 3...)</span>
+                            </label>
+                            <label class="export-check-pill" for="expIncludeRoll">
+                                <input type="checkbox" id="expIncludeRoll" checked onchange="onExportConfigChange()">
+                                <span>Roll Number</span>
+                            </label>
+                            <label class="export-check-pill" for="expIncludeName">
+                                <input type="checkbox" id="expIncludeName" checked onchange="onExportConfigChange()">
+                                <span>Student Name</span>
+                            </label>
+                            <label class="export-check-pill" for="expIncludeAccuracy">
+                                <input type="checkbox" id="expIncludeAccuracy" onchange="onExportConfigChange()">
+                                <span>Accuracy (%)</span>
+                            </label>
+                            <label class="export-check-pill" for="expIncludeStats">
+                                <input type="checkbox" id="expIncludeStats" onchange="onExportConfigChange()">
+                                <span>Correct / Wrong / Blank</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <!-- 3. Sections to Include -->
+                    <fieldset class="export-fieldset">
+                        <legend class="export-legend">3. Sections to Include (Max Marks at Top &rarr; Obtained Marks)</legend>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin: 2px 0 8px; gap: 8px; flex-wrap: wrap;">
+                            <span style="font-size: 0.76rem; color: #64748B;">
+                                Each selected section shows <strong>Max Marks</strong> at top &amp; <strong>Obtained Marks</strong> below.
+                            </span>
+                            <div style="display: inline-flex; gap: 8px;">
+                                <button type="button" onclick="toggleAllExportSections(true)"
+                                    style="background: none; border: none; color: #2563EB; font-size: 0.76rem; font-weight: 700; cursor: pointer; padding: 2px 4px; text-decoration: underline;">
+                                    Select All
+                                </button>
+                                <button type="button" onclick="toggleAllExportSections(false)"
+                                    style="background: none; border: none; color: #64748B; font-size: 0.76rem; font-weight: 600; cursor: pointer; padding: 2px 4px; text-decoration: underline;">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="export-check-grid" id="exportSectionsGrid">
+                            <% modalExportSecs.forEach((sec, idx) => { %>
+                                <label class="export-check-pill export-sec-pill" for="expSec_<%= idx %>">
+                                    <span style="display: inline-flex; align-items: center; gap: 7px; min-width: 0;">
+                                        <input type="checkbox" class="exp-section-checkbox" id="expSec_<%= idx %>"
+                                            value="<%= idx %>" data-name="<%= sec.sectionName %>" data-max="<%= sec.maxMarks %>"
+                                            checked onchange="onExportConfigChange()">
+                                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= sec.sectionName %></span>
+                                    </span>
+                                    <span class="export-sec-max">Max: <%= sec.maxMarks %></span>
+                                </label>
+                            <% }) %>
+                        </div>
+
+                        <label class="export-check-pill" for="expIncludeTotal" style="margin-top: 10px; background: #EFF6FF; border-color: #BFDBFE;">
+                            <input type="checkbox" id="expIncludeTotal" checked onchange="onExportConfigChange()">
+                            <span style="color: #1E3A8A;">Include <strong>Total</strong> of All Selected Sections at Last Column (Max &amp; Obtained Marks)</span>
+                        </label>
+                    </fieldset>
+
+                    <!-- 4. Ranking & PDF Orientation -->
+                    <div class="export-options-row">
+                        <div>
+                            <label for="expSortBy" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px;">
+                                Rank Order (Highest to Lowest)
+                            </label>
+                            <select id="expSortBy" class="form-control" onchange="onExportConfigChange()"
+                                style="font-size: 0.82rem; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%;">
+                                <option value="selected" selected>Selected Sections Total (Highest &rarr; Lowest)</option>
+                                <option value="overall">Overall Paper Score (Highest &rarr; Lowest)</option>
+                            </select>
+                        </div>
+                        <div id="expOrientationWrap">
+                            <label for="expOrientation" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px;">
+                                PDF Page Layout
+                            </label>
+                            <select id="expOrientation" class="form-control" onchange="onExportConfigChange()"
+                                style="font-size: 0.82rem; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%;">
+                                <option value="auto" selected>Auto (Best Fit for Columns)</option>
+                                <option value="portrait">Portrait (Vertical A4)</option>
+                                <option value="landscape">Landscape (Wide A4)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 5. Live Table Header Structure Preview -->
+                    <div>
+                        <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748B; margin-bottom: 5px;">
+                            Column Header Preview
+                        </div>
+                        <div class="export-preview-wrap" id="exportHeaderPreviewWrap">
+                            <!-- Populated dynamically by updateExportPreview() -->
+                        </div>
+                        <div id="exportValidationMsg" role="alert"
+                            style="display: none; margin-top: 6px; font-size: 0.78rem; font-weight: 600; color: #DC2626;">
+                            Please select at least one column or section to download.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recheck-modal-footer">
+                    <div style="font-size: 0.77rem; color: var(--text-muted);" id="exportCountSummary">
+                        <%= results.length %> Student(s) &middot; Rankwise (Highest &rarr; Lowest)
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeExportModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btnConfirmExport"
+                            style="font-weight: 700; padding: 7px 18px;">
+                            Download PDF
+                        </button>
+                    </div>
+                </div>
+            </form>
         </dialog>
 
         <script>
@@ -4443,12 +4823,187 @@
                 });
             }
 
-            function exportResultsToCsv() {
+            function openExportModal(preferredFormat = 'pdf') {
                 if (!Array.isArray(allSubmissionsData) || allSubmissionsData.length === 0) {
-                    alert("No results to export.");
+                    alert('No results available to export.');
                     return;
                 }
-                window.location.assign('/paper/' + encodeURIComponent(PAPER_ID) + '/results/export');
+                const pdfRadio = document.getElementById('expFormatPdf');
+                const csvRadio = document.getElementById('expFormatCsv');
+                if (preferredFormat === 'csv' && csvRadio) {
+                    csvRadio.checked = true;
+                } else if (pdfRadio) {
+                    pdfRadio.checked = true;
+                }
+                onExportConfigChange();
+
+                const modal = document.getElementById('exportResultsModal');
+                if (modal) {
+                    if (typeof modal.showModal === 'function') modal.showModal();
+                    else modal.setAttribute('open', '');
+                }
+            }
+
+            function closeExportModal() {
+                const modal = document.getElementById('exportResultsModal');
+                if (modal && typeof modal.close === 'function') modal.close();
+            }
+
+            function exportResultsToCsv() {
+                openExportModal('csv');
+            }
+
+            function toggleAllExportSections(checked) {
+                document.querySelectorAll('.exp-section-checkbox').forEach(cb => {
+                    cb.checked = !!checked;
+                });
+                onExportConfigChange();
+            }
+
+            function onExportConfigChange() {
+                const format = document.querySelector('input[name="expFormat"]:checked')?.value || 'pdf';
+                const cardPdf = document.getElementById('expCardPdf');
+                const cardCsv = document.getElementById('expCardCsv');
+                const orientWrap = document.getElementById('expOrientationWrap');
+                const submitBtn = document.getElementById('btnConfirmExport');
+
+                if (cardPdf) cardPdf.classList.toggle('active-pdf', format === 'pdf');
+                if (cardCsv) cardCsv.classList.toggle('active', format === 'csv');
+                if (orientWrap) orientWrap.style.display = (format === 'pdf') ? '' : 'none';
+                if (submitBtn) {
+                    submitBtn.textContent = (format === 'pdf') ? 'Download PDF' : 'Download CSV';
+                    submitBtn.style.background = (format === 'pdf') ? '#DC2626' : '#2563EB';
+                    submitBtn.style.borderColor = (format === 'pdf') ? '#DC2626' : '#2563EB';
+                }
+
+                updateExportPreview();
+            }
+
+            function updateExportPreview() {
+                const previewWrap = document.getElementById('exportHeaderPreviewWrap');
+                const errBox = document.getElementById('exportValidationMsg');
+                const submitBtn = document.getElementById('btnConfirmExport');
+                if (!previewWrap) return;
+
+                const incRank = document.getElementById('expIncludeRank')?.checked;
+                const incRoll = document.getElementById('expIncludeRoll')?.checked;
+                const incName = document.getElementById('expIncludeName')?.checked;
+                const incAcc = document.getElementById('expIncludeAccuracy')?.checked;
+                const incStats = document.getElementById('expIncludeStats')?.checked;
+                const incTotal = document.getElementById('expIncludeTotal')?.checked;
+
+                const selectedSecs = [];
+                document.querySelectorAll('.exp-section-checkbox:checked').forEach(cb => {
+                    selectedSecs.push({
+                        index: cb.value,
+                        name: cb.getAttribute('data-name') || 'Section',
+                        max: Number(cb.getAttribute('data-max')) || 0
+                    });
+                });
+
+                const hasAnyColumn = Boolean(incRank || incRoll || incName || incAcc || incStats || selectedSecs.length > 0);
+                if (errBox) errBox.style.display = hasAnyColumn ? 'none' : 'block';
+                if (submitBtn) submitBtn.disabled = !hasAnyColumn;
+
+                if (!hasAnyColumn) {
+                    previewWrap.innerHTML = '<div style="padding: 8px; text-align: center; font-size: 0.76rem; color: #94A3B8;">No columns selected</div>';
+                    return;
+                }
+
+                const showTotal = incTotal && selectedSecs.length > 0;
+                const sumMax = selectedSecs.reduce((acc, s) => acc + s.max, 0);
+
+                let r1 = '';
+                let r2 = '';
+                let r3 = '';
+
+                if (incRank) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Rank</th>'; }
+                if (incRoll) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Roll No.</th>'; }
+                if (incName) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Student Name</th>'; }
+
+                selectedSecs.forEach(s => {
+                    r1 += `<th style="background:#E2E8F0; color:#0F172A;">${escapeClientHtml(s.name)}</th>`;
+                    r2 += `<th style="background:#EFF6FF; color:#1D4ED8;">Max Marks: ${s.max}</th>`;
+                    r3 += `<th style="background:#F8FAFC; color:#475569; font-weight:600;">Obtained Marks</th>`;
+                });
+
+                if (showTotal) {
+                    r1 += '<th style="background:#DBEAFE; color:#1E3A8A;">Total</th>';
+                    r2 += `<th style="background:#EFF6FF; color:#1E40AF;">Max Marks: ${sumMax}</th>`;
+                    r3 += '<th style="background:#F0F9FF; color:#1E3A8A; font-weight:700;">Obtained Marks</th>';
+                }
+
+                if (incAcc) { r1 += '<th rowspan="3" style="background:#F1F5F9;">Accuracy (%)</th>'; }
+                if (incStats) { r1 += '<th rowspan="3" style="background:#F1F5F9;">C / W / U</th>'; }
+
+                const hasTier = selectedSecs.length > 0;
+                const theadHtml = hasTier
+                    ? `<thead><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr></thead>`
+                    : `<thead><tr>${r1.replace(/rowspan="3"/g, '')}</tr></thead>`;
+
+                previewWrap.innerHTML = `<table class="export-preview-table">${theadHtml}</table>`;
+            }
+
+            function submitCustomExport(e) {
+                e.preventDefault();
+                if (!Array.isArray(allSubmissionsData) || allSubmissionsData.length === 0) {
+                    alert('No results available to export.');
+                    return;
+                }
+
+                const format = document.querySelector('input[name="expFormat"]:checked')?.value || 'pdf';
+                const incRank = document.getElementById('expIncludeRank')?.checked ? '1' : '0';
+                const incRoll = document.getElementById('expIncludeRoll')?.checked ? '1' : '0';
+                const incName = document.getElementById('expIncludeName')?.checked ? '1' : '0';
+                const incAcc = document.getElementById('expIncludeAccuracy')?.checked ? '1' : '0';
+                const incStats = document.getElementById('expIncludeStats')?.checked ? '1' : '0';
+                const incTotal = document.getElementById('expIncludeTotal')?.checked ? '1' : '0';
+                const sortBy = document.getElementById('expSortBy')?.value || 'selected';
+                const orientation = document.getElementById('expOrientation')?.value || 'auto';
+
+                const selectedIndices = [];
+                document.querySelectorAll('.exp-section-checkbox:checked').forEach(cb => {
+                    selectedIndices.push(cb.value);
+                });
+
+                if (incRank === '0' && incRoll === '0' && incName === '0' && incAcc === '0' && incStats === '0' && selectedIndices.length === 0) {
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    custom: '1',
+                    format,
+                    includeRank: incRank,
+                    includeRoll: incRoll,
+                    includeName: incName,
+                    includeTotal: incTotal,
+                    includeAccuracy: incAcc,
+                    includeStats: incStats,
+                    sections: selectedIndices.join(','),
+                    sortBy,
+                    orientation
+                });
+
+                const url = '/paper/' + encodeURIComponent(PAPER_ID) + '/results/export?' + params.toString();
+                closeExportModal();
+                window.location.assign(url);
+            }
+
+            // Light-dismiss fallback for browsers without native <dialog closedby="any">
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                document.addEventListener('DOMContentLoaded', () => {
+                    document.querySelectorAll('dialog[closedby="any"]').forEach(dlg => {
+                        let pressedOutside = false;
+                        const outside = (ev) => {
+                            const r = dlg.getBoundingClientRect();
+                            return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+                        };
+                        dlg.addEventListener('pointerdown', (ev) => { pressedOutside = outside(ev); });
+                        dlg.addEventListener('pointerup', (ev) => {
+                            if (pressedOutside && outside(ev)) dlg.close();
+                        });
+                    });
+                });
             }
 
             function openEditStudentNameModal(subId, roll, currentName) {

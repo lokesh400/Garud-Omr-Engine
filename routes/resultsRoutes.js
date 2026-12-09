@@ -11,9 +11,20 @@ const {
     getPaperSectionsDef,
     getAnswerKeyJson
 } = require('../services/paperService');
-const { buildDetailedResultsCsv } = require('../utils/resultsExport');
+const {
+    resolvePaperCanonicalSections,
+    prepareCustomExportData,
+    buildCustomResultsCsv,
+    buildCustomResultsPdf,
+    buildDetailedResultsCsv
+} = require('../utils/resultsExport');
 
 router.param('id', validateIdParam);
+
+function parseBoolParam(val, fallback) {
+    if (val === undefined || val === null) return fallback;
+    return ['1', 'true', 'yes', 'on'].includes(String(val).trim().toLowerCase());
+}
 
 // View All Results & Evaluated OMR Copies for Paper
 router.get('/paper/:id/results', requireAdminOrTeacher, async (req, res) => {
@@ -84,10 +95,13 @@ router.get('/paper/:id/results', requireAdminOrTeacher, async (req, res) => {
             sectionAverages
         };
 
+        const exportSections = resolvePaperCanonicalSections(paper, results);
+
         res.render('paper_results', {
             paper,
             results,
             stats,
+            exportSections,
             answerKeyJson: getAnswerKeyJson(paper)
         });
     } catch (error) {
@@ -96,7 +110,7 @@ router.get('/paper/:id/results', requireAdminOrTeacher, async (req, res) => {
     }
 });
 
-// Download Detailed Section-Wise Results CSV (Admin & Teachers)
+// Download Rankwise Customized Results in PDF or CSV (Admin & Teachers)
 router.get('/paper/:id/results/export', requireAdminOrTeacher, async (req, res) => {
     try {
         const paperId = req.params.id;
@@ -105,12 +119,70 @@ router.get('/paper/:id/results/export', requireAdminOrTeacher, async (req, res) 
 
         const results = await getSortedGradedPaperResults(paper);
         const studentNameByRoll = await buildStudentNameMap(results);
-
-        const csv = buildDetailedResultsCsv({ paper, results, studentNameByRoll });
         const safeTitle = String(paper.title || 'Paper').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Paper';
+
+        const format = String(req.query.format || '').trim().toLowerCase();
+        const hasCustomParams = Boolean(
+            req.query.custom ||
+            format === 'pdf' ||
+            format === 'csv' ||
+            req.query.sections !== undefined ||
+            req.query.includeName !== undefined ||
+            req.query.includeRoll !== undefined ||
+            req.query.includeRank !== undefined ||
+            req.query.includeTotal !== undefined
+        );
+
+        if (!hasCustomParams) {
+            const csv = buildDetailedResultsCsv({ paper, results, studentNameByRoll });
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_Detailed_Results.csv"`);
+            return res.send(csv);
+        }
+
+        let selectedSectionIndices;
+        if (req.query.sections !== undefined) {
+            const rawSections = String(req.query.sections).trim();
+            if (rawSections === '') {
+                selectedSectionIndices = [];
+            } else {
+                selectedSectionIndices = rawSections
+                    .split(',')
+                    .map(s => Number(s.trim()))
+                    .filter(n => Number.isInteger(n) && n >= 0);
+            }
+        }
+
+        const prepared = prepareCustomExportData({
+            paper,
+            results,
+            studentNameByRoll,
+            options: {
+                includeRank: parseBoolParam(req.query.includeRank, true),
+                includeRoll: parseBoolParam(req.query.includeRoll, true),
+                includeName: parseBoolParam(req.query.includeName, true),
+                includeTotal: parseBoolParam(req.query.includeTotal, true),
+                includeAccuracy: parseBoolParam(req.query.includeAccuracy, false),
+                includeStats: parseBoolParam(req.query.includeStats, false),
+                selectedSectionIndices,
+                sortBy: String(req.query.sortBy || 'selected').trim().toLowerCase() === 'overall' ? 'overall' : 'selected',
+                orientation: ['portrait', 'landscape', 'auto'].includes(String(req.query.orientation || '').toLowerCase())
+                    ? String(req.query.orientation).toLowerCase()
+                    : 'auto'
+            }
+        });
+
+        if (format === 'pdf') {
+            const pdfBuffer = await buildCustomResultsPdf(prepared);
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_Results_Rankwise.pdf"`);
+            return res.send(pdfBuffer);
+        }
+
+        const csv = buildCustomResultsCsv(prepared);
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_Detailed_Results.csv"`);
-        res.send(csv);
+        res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_Results_Rankwise.csv"`);
+        return res.send(csv);
     } catch (error) {
         console.error('Error exporting paper results:', error);
         res.status(500).send('Error exporting results: ' + error.message);
