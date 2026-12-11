@@ -350,6 +350,15 @@
         .um-user-avatar.teacher { background: #FAF5FF; color: #7E22CE; border: 1.5px solid #E9D5FF; }
         .um-user-avatar.student { background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0; }
 
+        .user-student-link {
+            color: inherit;
+            text-decoration: none;
+            transition: color 140ms ease;
+        }
+        .user-student-link:hover {
+            color: var(--primary);
+            text-decoration: underline;
+        }
         .um-user-name {
             font-weight: 700;
             color: var(--um-text-dark);
@@ -1007,7 +1016,13 @@
                                             </div>
                                             <div>
                                                 <div class="um-user-name">
-                                                    <span class="user-fullname-display"><%= nameStr || userStr %></span>
+                                                    <% if (roleStr === 'student' && (rollStr || userStr)) { %>
+                                                        <a href="/student?roll=<%= encodeURIComponent(rollStr || userStr) %>"
+                                                           class="user-fullname-display user-student-link"
+                                                           title="Open <%= nameStr || userStr %>'s Student Dashboard"><%= nameStr || userStr %></a>
+                                                    <% } else { %>
+                                                        <span class="user-fullname-display"><%= nameStr || userStr %></span>
+                                                    <% } %>
                                                     <% if (isSelf) { %>
                                                         <span class="um-badge-you">You</span>
                                                     <% } %>

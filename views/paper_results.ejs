@@ -230,6 +230,24 @@
             font-family: 'JetBrains Mono', monospace;
             font-weight: 700;
             font-size: 0.825rem;
+            text-decoration: none;
+            transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+        }
+
+        a.roll-badge:hover {
+            background: #DBEAFE;
+            border-color: var(--primary);
+            color: #1D4ED8;
+        }
+
+        a.student-dash-link {
+            text-decoration: none;
+            transition: color 140ms ease;
+        }
+
+        a.student-dash-link:hover {
+            color: var(--primary) !important;
+            text-decoration: underline;
         }
 
         .btn-edit-student-name {
@@ -1931,16 +1949,35 @@
                                                     </td>
                                                     <td>
                                                         <div style="display: flex; flex-direction: column; gap: 3px;">
-                                                            <span class="roll-badge">
-                                                                <%= studentRoll %>
-                                                            </span>
+                                                            <% const hasValidRoll = studentRoll && studentRoll !== 'UNKNOWN'; %>
+                                                            <% if (hasValidRoll) { %>
+                                                                <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
+                                                                    class="roll-badge"
+                                                                    title="Open <%= studentName || studentRoll %>'s Student Dashboard">
+                                                                    <%= studentRoll %>
+                                                                </a>
+                                                            <% } else { %>
+                                                                <span class="roll-badge">
+                                                                    <%= studentRoll %>
+                                                                </span>
+                                                            <% } %>
                                                             <div
                                                                 style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                                                                <span class="student-name-text"
-                                                                    id="name-display-<%= r._id %>"
-                                                                    style="font-size: 0.78rem; font-weight: 600; color: var(--text-main);">
-                                                                    <%= studentName || '' %>
-                                                                </span>
+                                                                <% if (hasValidRoll) { %>
+                                                                    <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
+                                                                        class="student-name-text student-dash-link"
+                                                                        id="name-display-<%= r._id %>"
+                                                                        title="Open <%= studentName || studentRoll %>'s Student Dashboard"
+                                                                        style="font-size: 0.78rem; font-weight: 600; color: var(--text-main);">
+                                                                        <%= studentName || '' %>
+                                                                    </a>
+                                                                <% } else { %>
+                                                                    <span class="student-name-text"
+                                                                        id="name-display-<%= r._id %>"
+                                                                        style="font-size: 0.78rem; font-weight: 600; color: var(--text-main);">
+                                                                        <%= studentName || '' %>
+                                                                    </span>
+                                                                <% } %>
                                                                 <% if (currentUser && currentUser.role==='admin' ) { %>
                                                                     <button type="button" class="btn-edit-student-name"
                                                                 data-sub-id="<%= r._id %>"
@@ -2130,14 +2167,33 @@
                                             <div class="mobile-card-header">
                                                 <div class="mobile-card-meta">
                                                     <span class="mobile-rank-badge">#<%= r.rank || (idx + 1) %></span>
-                                                    <span class="roll-badge">
-                                                        <%= studentRoll %>
-                                                    </span>
-                                                    <div style="display: inline-flex; align-items: center; gap: 4px;">
-                                                        <span id="mob-name-display-<%= r._id %>"
-                                                            style="font-weight: 600; font-size: 0.85rem; color: var(--text-main);">
-                                                            <%= studentName || '' %>
+                                                    <% const mobHasValidRoll = studentRoll && studentRoll !== 'UNKNOWN'; %>
+                                                    <% if (mobHasValidRoll) { %>
+                                                        <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
+                                                            class="roll-badge"
+                                                            title="Open <%= studentName || studentRoll %>'s Student Dashboard">
+                                                            <%= studentRoll %>
+                                                        </a>
+                                                    <% } else { %>
+                                                        <span class="roll-badge">
+                                                            <%= studentRoll %>
                                                         </span>
+                                                    <% } %>
+                                                    <div style="display: inline-flex; align-items: center; gap: 4px;">
+                                                        <% if (mobHasValidRoll) { %>
+                                                            <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
+                                                                id="mob-name-display-<%= r._id %>"
+                                                                class="student-dash-link"
+                                                                title="Open <%= studentName || studentRoll %>'s Student Dashboard"
+                                                                style="font-weight: 600; font-size: 0.85rem; color: var(--text-main);">
+                                                                <%= studentName || '' %>
+                                                            </a>
+                                                        <% } else { %>
+                                                            <span id="mob-name-display-<%= r._id %>"
+                                                                style="font-weight: 600; font-size: 0.85rem; color: var(--text-main);">
+                                                                <%= studentName || '' %>
+                                                            </span>
+                                                        <% } %>
                                                         <% if (currentUser && currentUser.role==='admin' ) { %>
                                                             <button type="button" class="btn-edit-student-name"
                                                                 data-sub-id="<%= r._id %>" data-roll="<%= studentRoll %>" data-name="<%= studentName || '' %>" onclick="openEditStudentNameModal(this.dataset.subId, this.dataset.roll, this.dataset.name)" title="Edit Student Name" style="padding:
