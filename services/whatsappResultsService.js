@@ -22,69 +22,87 @@ function pruneOldJobs() {
 
 /**
  * Sends a cryptographically signed HMAC-SHA256 request to the WhatsApp Server
+ * (with automatic retry on cold-start timeouts or transient connecting state)
  */
-async function postSignedToWhatsAppServer(endpoint, payload) {
+async function postSignedToWhatsAppServer(endpoint, payload, maxAttempts = 2) {
     const serverUrl = process.env.WHATSAPP_SERVER_URL || 'https://garud-whatsapp-server.onrender.com';
     const apiKey = process.env.WHATSAPP_API_KEY || '';
     const hmacSecret = process.env.WHATSAPP_HMAC_SECRET || '';
 
     const parsedUrl = new URL(endpoint, serverUrl);
     const postData = JSON.stringify(payload);
-    const timestamp = Date.now().toString();
-
-    // Compute HMAC-SHA256 signature over timestamp.payload
-    const signature = crypto
-        .createHmac('sha256', hmacSecret)
-        .update(`${timestamp}.${postData}`)
-        .digest('hex');
-
-    const headers = {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData),
-        'x-api-key': apiKey,
-        'x-timestamp': timestamp,
-        'x-signature': signature
-    };
-
     const isHttps = parsedUrl.protocol === 'https:';
     const transport = isHttps ? https : http;
 
-    return new Promise((resolve, reject) => {
-        const req = transport.request(parsedUrl, {
-            method: 'POST',
-            headers,
-            timeout: 20000
-        }, (res) => {
-            let body = '';
-            res.on('data', chunk => { body += chunk; });
-            res.on('end', () => {
-                let parsed;
-                try {
-                    parsed = JSON.parse(body);
-                } catch (_) {
-                    parsed = { raw: body };
-                }
+    const sendOnce = () => {
+        const timestamp = Date.now().toString();
+        const signature = crypto
+            .createHmac('sha256', hmacSecret)
+            .update(`${timestamp}.${postData}`)
+            .digest('hex');
 
-                if (res.statusCode >= 200 && res.statusCode < 300 && (parsed.success !== false)) {
-                    return resolve(parsed);
-                }
-                const errMsg = parsed.message || parsed.error || `HTTP ${res.statusCode}`;
-                reject(new Error(errMsg));
+        const headers = {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(postData),
+            'x-api-key': apiKey,
+            'x-timestamp': timestamp,
+            'x-signature': signature
+        };
+
+        return new Promise((resolve, reject) => {
+            const req = transport.request(parsedUrl, {
+                method: 'POST',
+                headers,
+                timeout: 35000
+            }, (res) => {
+                let body = '';
+                res.on('data', chunk => { body += chunk; });
+                res.on('end', () => {
+                    let parsed;
+                    try {
+                        parsed = JSON.parse(body);
+                    } catch (_) {
+                        parsed = { raw: body };
+                    }
+
+                    if (res.statusCode >= 200 && res.statusCode < 300 && (parsed.success !== false)) {
+                        return resolve(parsed);
+                    }
+                    const errMsg = parsed.message || parsed.error || `HTTP ${res.statusCode}`;
+                    reject(new Error(errMsg));
+                });
             });
-        });
 
-        req.on('timeout', () => {
-            req.destroy();
-            reject(new Error('WhatsApp server connection timed out (20s).'));
-        });
+            req.on('timeout', () => {
+                req.destroy();
+                reject(new Error('WhatsApp server connection timed out (35s).'));
+            });
 
-        req.on('error', (err) => {
-            reject(new Error(`WhatsApp server network error: ${err.message}`));
-        });
+            req.on('error', (err) => {
+                reject(new Error(`WhatsApp server network error: ${err.message}`));
+            });
 
-        req.write(postData);
-        req.end();
-    });
+            req.write(postData);
+            req.end();
+        });
+    };
+
+    let lastErr;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            return await sendOnce();
+        } catch (err) {
+            lastErr = err;
+            const retryable = /timed out|network error|not connected|ECONNRESET|ETIMEDOUT|502|503|504/i.test(err.message);
+            if (attempt < maxAttempts && retryable) {
+                console.warn(`[WhatsApp Dispatch] Attempt ${attempt} failed (${err.message}). Retrying in 2s...`);
+                await new Promise(r => setTimeout(r, 2000));
+                continue;
+            }
+            throw err;
+        }
+    }
+    throw lastErr;
 }
 
 /**
