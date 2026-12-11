@@ -184,38 +184,157 @@
             align-items: center;
         }
 
-        .results-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.875rem;
-            font-variant-numeric: tabular-nums;
+        /* Excel-Style Spreadsheet Results Table */
+        .excel-sheet-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 12px;
+            background: #F1F5F9;
+            border: 1px solid #CBD5E1;
+            border-bottom: none;
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #334155;
         }
 
-        .results-table th {
-            background: var(--surface-subtle);
-            padding: 10px 12px;
-            text-align: left;
-            font-weight: 600;
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            border-bottom: 1px solid var(--border-color);
+        .excel-sheet-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            color: #15803D;
+            border: 1px solid #CBD5E1;
+            border-bottom: 2px solid #16A34A;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+        }
+
+        .data-table-wrap {
+            overflow: auto;
+            max-inline-size: 100%;
+            max-block-size: min(68vh, 720px);
+            border: 1px solid #CBD5E1;
+            border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+            background: #FFFFFF;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.825rem;
+            font-variant-numeric: tabular-nums;
+            background: #FFFFFF;
+        }
+
+        .results-table thead th {
+            position: sticky;
+            inset-block-start: 0;
+            z-index: 3;
+            background: #F1F5F9;
+            padding: 8px 10px;
+            text-align: center;
+            font-weight: 700;
+            color: #1E293B;
+            font-size: 0.74rem;
+            letter-spacing: 0.02em;
+            border-right: 1px solid #CBD5E1;
+            border-bottom: 2px solid #94A3B8;
             white-space: nowrap;
         }
 
-        .results-table td {
-            padding: 12px;
-            border-bottom: 1px solid #F1F5F9;
-            vertical-align: middle;
+        .results-table thead th:last-child {
+            border-right: none;
         }
 
-        .results-table tr:last-child td {
-            border-bottom: none;
+        .results-table thead tr.excel-col-letters th {
+            background: #E2E8F0;
+            color: #475569;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-bottom: 1px solid #CBD5E1;
+            z-index: 4;
+        }
+
+        .results-table thead tr.excel-col-headers th {
+            inset-block-start: 22px;
+        }
+
+        .results-table td {
+            padding: 6px 10px;
+            border-right: 1px solid #E2E8F0;
+            border-bottom: 1px solid #E2E8F0;
+            vertical-align: middle;
+            background: #FFFFFF;
+            white-space: nowrap;
+        }
+
+        .results-table td:last-child {
+            border-right: none;
+        }
+
+        .results-table tbody tr:nth-child(even) td {
+            background: #F8FAFC;
         }
 
         .results-table tbody tr:hover td {
-            background: var(--surface-subtle);
+            background: #EFF6FF !important;
+        }
+
+        .excel-row-gutter {
+            background: #F1F5F9 !important;
+            color: #64748B;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-align: center;
+            width: 38px;
+            min-width: 38px;
+            border-right: 1px solid #CBD5E1 !important;
+        }
+
+        .excel-cell-num {
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: #0F172A;
+        }
+
+        .excel-cell-total {
+            background: #EFF6FF !important;
+            color: #1E3A8A !important;
+            font-weight: 800;
+        }
+
+        .results-table tbody tr:nth-child(even) td.excel-cell-total {
+            background: #E0F2FE !important;
+        }
+
+        .excel-th-total {
+            background: #DBEAFE !important;
+            color: #1E3A8A !important;
+        }
+
+        .excel-name-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            min-width: 155px;
+            max-width: 240px;
+        }
+
+        .excel-name-cell .student-name-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .roll-badge {
@@ -1915,15 +2034,36 @@
                         </div>
 
                         <% if (results && results.length> 0) { %>
-                            <div class="data-table-wrap" tabindex="0" role="region" aria-label="Student Results Table">
+                            <% const sheetSecs = (typeof exportSections !== 'undefined' && Array.isArray(exportSections) && exportSections.length > 0) ? exportSections : ((results[0] && Array.isArray(results[0].sectionWise)) ? results[0].sectionWise.map((s, i) => ({ index: i, sectionName: s.sectionName, maxMarks: s.maxMarks })) : []); %>
+                            <% const colCount = 8 + sheetSecs.length; %>
+                            <div class="excel-sheet-bar">
+                                <span class="excel-sheet-tab">
+                                    <span>&#9638;</span>
+                                    <span>Sheet1 &middot; Results</span>
+                                </span>
+                                <span style="color: #64748B; font-weight: 500;">
+                                    <%= results.length %> Row(s) &middot; Click any student name to open Student Dashboard
+                                </span>
+                            </div>
+                            <div class="data-table-wrap" tabindex="0" role="region" aria-label="Student Results Spreadsheet">
                                 <table class="results-table" id="resultsTable">
                                     <thead>
-                                        <tr>
-                                            <th style="width: 56px;">Rank</th>
-                                            <th>Student / Roll No.</th>
-                                            <th>Section-Wise Breakdown</th>
-                                            <th>All Sections (Sum)</th>
-                                            <th>Questions Summary</th>
+                                        <tr class="excel-col-letters" aria-hidden="true">
+                                            <th></th>
+                                            <% for (let cIdx = 0; cIdx < colCount; cIdx++) { %>
+                                                <th><%= String.fromCharCode(65 + (cIdx % 26)) %></th>
+                                            <% } %>
+                                        </tr>
+                                        <tr class="excel-col-headers">
+                                            <th class="excel-row-gutter">#</th>
+                                            <th style="width: 58px;">Rank</th>
+                                            <th style="text-align: left;">Roll No.</th>
+                                            <th style="text-align: left;">Student Name</th>
+                                            <% sheetSecs.forEach(sec => { %>
+                                                <th><%= sec.sectionName %> ( <%= sec.maxMarks %> )</th>
+                                            <% }) %>
+                                            <th class="excel-th-total">Total ( <%= stats.maxMarks %> )</th>
+                                            <th>C / W / U</th>
                                             <th>Accuracy</th>
                                             <th>Scanned</th>
                                             <th style="text-align: right;">Actions</th>
@@ -1940,208 +2080,123 @@
                                                 (r.totalQuestions || 0) - (r.blankCount || 0)), unattemptedQuestions:
                                                 r.blankCount || 0, correctCount: r.correctCount || 0, wrongCount:
                                                 r.wrongCount || 0 }; const searchStr=`${studentRoll}
-                                                ${studentName}`.toLowerCase(); %>
+                                                ${studentName}`.toLowerCase(); const hasValidRoll = studentRoll && studentRoll !== 'UNKNOWN'; %>
                                                 <tr class="result-row" data-roll="<%= studentRoll.toLowerCase() %>"
                                                     data-search="<%= searchStr %>" id="row-<%= r._id %>">
-                                                    <td
-                                                        style="font-weight: 600; font-family: 'JetBrains Mono', monospace; color: var(--text-muted);">
+                                                    <td class="excel-row-gutter"><%= idx + 1 %></td>
+                                                    <td class="excel-cell-num" style="color: <%= (r.rank || (idx + 1)) <= 3 ? '#1D4ED8' : '#475569' %>;">
                                                         #<%= r.rank || (idx + 1) %>
                                                     </td>
                                                     <td>
-                                                        <div style="display: flex; flex-direction: column; gap: 3px;">
-                                                            <% const hasValidRoll = studentRoll && studentRoll !== 'UNKNOWN'; %>
+                                                        <% if (hasValidRoll) { %>
+                                                            <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
+                                                                class="roll-badge"
+                                                                title="Open <%= studentName || studentRoll %>'s Student Dashboard">
+                                                                <%= studentRoll %>
+                                                            </a>
+                                                        <% } else { %>
+                                                            <span class="roll-badge"><%= studentRoll %></span>
+                                                        <% } %>
+                                                    </td>
+                                                    <td>
+                                                        <div class="excel-name-cell">
                                                             <% if (hasValidRoll) { %>
                                                                 <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
-                                                                    class="roll-badge"
-                                                                    title="Open <%= studentName || studentRoll %>'s Student Dashboard">
-                                                                    <%= studentRoll %>
+                                                                    class="student-name-text student-dash-link"
+                                                                    id="name-display-<%= r._id %>"
+                                                                    title="Open <%= studentName || studentRoll %>'s Student Dashboard"
+                                                                    style="font-size: 0.82rem; font-weight: 600; color: var(--text-main);">
+                                                                    <%= studentName || '—' %>
                                                                 </a>
                                                             <% } else { %>
-                                                                <span class="roll-badge">
-                                                                    <%= studentRoll %>
+                                                                <span class="student-name-text"
+                                                                    id="name-display-<%= r._id %>"
+                                                                    style="font-size: 0.82rem; font-weight: 600; color: var(--text-main);">
+                                                                    <%= studentName || '—' %>
                                                                 </span>
                                                             <% } %>
-                                                            <div
-                                                                style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                                                                <% if (hasValidRoll) { %>
-                                                                    <a href="/student?roll=<%= encodeURIComponent(studentRoll) %>"
-                                                                        class="student-name-text student-dash-link"
-                                                                        id="name-display-<%= r._id %>"
-                                                                        title="Open <%= studentName || studentRoll %>'s Student Dashboard"
-                                                                        style="font-size: 0.78rem; font-weight: 600; color: var(--text-main);">
-                                                                        <%= studentName || '' %>
-                                                                    </a>
-                                                                <% } else { %>
-                                                                    <span class="student-name-text"
-                                                                        id="name-display-<%= r._id %>"
-                                                                        style="font-size: 0.78rem; font-weight: 600; color: var(--text-main);">
-                                                                        <%= studentName || '' %>
-                                                                    </span>
-                                                                <% } %>
-                                                                <% if (currentUser && currentUser.role==='admin' ) { %>
-                                                                    <button type="button" class="btn-edit-student-name"
-                                                                data-sub-id="<%= r._id %>"
-                                                                data-roll="<%= studentRoll %>"
-                                                                data-name="<%= studentName || '' %>"
-                                                                onclick="openEditStudentNameModal(this.dataset.subId, this.dataset.roll, this.dataset.name)"
-                                                                title="Edit Student Name"
-                                                                        aria-label="Edit Student Name">
-                                                                        <svg width="11" height="11" viewBox="0 0 24 24"
-                                                                            fill="none" stroke="currentColor"
-                                                                            stroke-width="2.5" stroke-linecap="round"
-                                                                            stroke-linejoin="round">
-                                                                            <path
-                                                                                d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z">
-                                                                            </path>
-                                                                        </svg>
-                                                                    </button>
-                                                                    <% } %>
-                                                            </div>
+                                                            <% if (currentUser && currentUser.role==='admin' ) { %>
+                                                                <button type="button" class="btn-edit-student-name"
+                                                                    data-sub-id="<%= r._id %>"
+                                                                    data-roll="<%= studentRoll %>"
+                                                                    data-name="<%= studentName || '' %>"
+                                                                    onclick="openEditStudentNameModal(this.dataset.subId, this.dataset.roll, this.dataset.name)"
+                                                                    title="Edit Student Name"
+                                                                    aria-label="Edit Student Name">
+                                                                    <svg width="11" height="11" viewBox="0 0 24 24"
+                                                                        fill="none" stroke="currentColor"
+                                                                        stroke-width="2.5" stroke-linecap="round"
+                                                                        stroke-linejoin="round">
+                                                                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                                                                    </svg>
+                                                                </button>
+                                                            <% } %>
                                                         </div>
                                                     </td>
-                                                    <td>
-                                                        <% if (r.sectionWise && r.sectionWise.length> 0) { %>
-                                                            <div class="sec-stack-list">
-                                                                <% r.sectionWise.forEach(s=> { %>
-                                                                    <% const secUnatt=s.unattempted !==undefined ?
-                                                                        s.unattempted : (s.blank || 0); const
-                                                                        secTotalQ=s.totalQuestions !==undefined ?
-                                                                        s.totalQuestions : ((s.correct || 0) + (s.wrong
-                                                                        || 0) + secUnatt); const secAtt=s.attempted
-                                                                        !==undefined ? s.attempted : Math.max(0,
-                                                                        secTotalQ - secUnatt); %>
-                                                                        <div class="sec-stack-item">
-                                                                            <div class="sec-stack-name">
-                                                                                <%= s.sectionName %>
-                                                                                    <% if (s.range &&
-                                                                                        !s.range.includes('MCQ') &&
-                                                                                        !s.range.includes('NVQ')) { %>
-                                                                                        <span
-                                                                                            style="font-weight: 500; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;">(
-                                                                                            <%= s.range %>)
-                                                                                        </span>
-                                                                                        <% } %>
-                                                                            </div>
-                                                                            <div class="sec-stack-marks">
-                                                                                <%= s.marks %> <span
-                                                                                        class="sec-stack-max">/ <%=
-                                                                                            s.maxMarks %> marks</span>
-                                                                            </div>
-                                                                            <div class="sec-stack-meta">
-                                                                                Total: <strong>
-                                                                                    <%= secTotalQ %>
-                                                                                </strong> &middot;
-                                                                                Att: <strong>
-                                                                                    <%= secAtt %>
-                                                                                </strong> &middot;
-                                                                                Unatt: <strong>
-                                                                                    <%= secUnatt %>
-                                                                                </strong>
-                                                                            </div>
-                                                                        </div>
-                                                                        <% }) %>
-                                                            </div>
-                                                            <% } else { %>
-                                                                <span
-                                                                    style="color: var(--text-muted); font-size: 0.8rem;">&mdash;</span>
-                                                                <% } %>
+                                                    <% sheetSecs.forEach((sec, sIdx) => { %>
+                                                        <% const secRow = (Array.isArray(r.sectionWise) && (r.sectionWise[sec.index] || r.sectionWise[sIdx])) || null; %>
+                                                        <% const secUnatt = secRow ? (secRow.unattempted !== undefined ? secRow.unattempted : (secRow.blank || 0)) : 0; %>
+                                                        <td class="excel-cell-num"
+                                                            title="<%= sec.sectionName %>: <%= secRow ? secRow.marks : 0 %> / <%= sec.maxMarks %> (C:<%= secRow ? (secRow.correct || 0) : 0 %> W:<%= secRow ? (secRow.wrong || 0) : 0 %> U:<%= secUnatt %>)">
+                                                            <%= secRow ? secRow.marks : 0 %>
+                                                        </td>
+                                                    <% }) %>
+                                                    <td class="excel-cell-num excel-cell-total">
+                                                        <%= sumSec.obtainedMarks %>
                                                     </td>
-                                                    <td>
-                                                        <span class="aggregate-badge">
-                                                            <%= sumSec.obtainedMarks %> <span
-                                                                    style="font-size: 0.78rem; font-weight: 500; opacity: 0.8;">/
-                                                                    <%= sumSec.totalMarks %>
-                                                                </span>
-                                                        </span>
-                                                        <div
-                                                            style="font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;">
-                                                            Obtained / Total Marks
-                                                        </div>
+                                                    <td style="text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;">
+                                                        <span style="color: var(--success-hover); font-weight: 700;"><%= sumSec.correctCount %></span> /
+                                                        <span style="color: var(--danger); font-weight: 700;"><%= sumSec.wrongCount %></span> /
+                                                        <span style="color: var(--text-muted); font-weight: 600;"><%= sumSec.unattemptedQuestions %></span>
                                                     </td>
-                                                    <td>
-                                                        <div
-                                                            style="font-weight: 600; font-family: 'JetBrains Mono', monospace; color: var(--text-main);">
-                                                            <%= sumSec.attemptedQuestions %> / <%= sumSec.totalQuestions
-                                                                    %> <span
-                                                                        style="font-weight: 500; font-size: 0.75rem; color: var(--text-muted);">Att</span>
-                                                        </div>
-                                                        <div
-                                                            style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
-                                                            Unattempted: <strong style="color: var(--text-body);">
-                                                                <%= sumSec.unattemptedQuestions %>
-                                                            </strong>
-                                                        </div>
-                                                        <div
-                                                            style="font-size: 0.73rem; color: var(--text-muted); margin-top: 1px;">
-                                                            <span
-                                                                style="color: var(--success-hover); font-weight: 600;">
-                                                                <%= sumSec.correctCount %>C
-                                                            </span> &middot;
-                                                            <span style="color: var(--danger); font-weight: 600;">
-                                                                <%= sumSec.wrongCount %>W
-                                                            </span>
-                                                        </div>
+                                                    <td class="excel-cell-num"
+                                                        style="color: <%= r.percentage >= 60 ? 'var(--success-hover)' : (r.percentage >= 35 ? 'var(--warning-hover)' : 'var(--danger)') %>;">
+                                                        <%= r.percentage %>%
                                                     </td>
-                                                    <td>
-                                                        <span
-                                                            style="font-weight: 700; font-family: 'JetBrains Mono', monospace; color: <%= r.percentage >= 60 ? 'var(--success-hover)' : (r.percentage >= 35 ? 'var(--warning-hover)' : 'var(--danger)') %>;">
-                                                            <%= r.percentage %>%
-                                                        </span>
+                                                    <td style="font-size: 0.75rem; color: var(--text-muted); text-align: center;">
+                                                        <%= new Date(scannedTime).toLocaleDateString() %>
+                                                        <span style="opacity: 0.85;"><%= new Date(scannedTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) %></span>
                                                     </td>
-                                                    <td
-                                                        style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;">
-                                                        <%= new Date(scannedTime).toLocaleDateString() %><br>
-                                                            <span style="font-size: 0.74rem;">
-                                                                <%= new Date(scannedTime).toLocaleTimeString([], {
-                                                                    hour: '2-digit' , minute: '2-digit' }) %>
-                                                            </span>
-                                                    </td>
-                                                    <td style="text-align: right; white-space: nowrap;">
-                                                        <div
-                                                            style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px;">
+                                                    <td style="text-align: right;">
+                                                        <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px;">
                                                             <button type="button" class="btn btn-primary btn-sm"
-                                                                onclick="openOmrModalById('<%= r._id %>')">
-                                                                <svg width="14" height="14" viewBox="0 0 24 24"
+                                                                onclick="openOmrModalById('<%= r._id %>')"
+                                                                style="padding: 4px 9px; font-size: 0.76rem;">
+                                                                <svg width="13" height="13" viewBox="0 0 24 24"
                                                                     fill="none" stroke="currentColor" stroke-width="2"
                                                                     stroke-linecap="round" stroke-linejoin="round"
                                                                     aria-hidden="true">
-                                                                    <path
-                                                                        d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z">
-                                                                    </path>
+                                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                                                     <circle cx="12" cy="12" r="3"></circle>
                                                                 </svg>
                                                                 View OMR
                                                             </button>
-                                                            <% if (paper.exam_type==='jee' || /jee/i.test(paper.subject
-                                                                || '' ) || /jee/i.test(paper.title || '' )) { %>
+                                                            <% if (paper.exam_type==='jee' || /jee/i.test(paper.subject || '') || /jee/i.test(paper.title || '')) { %>
                                                                 <button type="button" class="btn btn-outline btn-sm"
                                                                     onclick="openDedicatedNvtModal('<%= r._id %>')"
                                                                     title="Edit Section B Numerical (NVT) Answers"
-                                                                    style="font-weight: 700; font-size: 0.76rem; padding: 4px 8px; color: #7E22CE; border-color: #D8B4FE; background: #FAF5FF; display: inline-flex; align-items: center; gap: 4px;">
+                                                                    style="font-weight: 700; font-size: 0.74rem; padding: 4px 7px; color: #7E22CE; border-color: #D8B4FE; background: #FAF5FF; display: inline-flex; align-items: center; gap: 3px;">
                                                                     ✏️ NVT
                                                                 </button>
-                                                                <% } %>
-                                                                    <% if (currentUser && currentUser.role==='admin' ) {
-                                                                        %>
-                                                                        <button type="button"
-                                                                            class="btn btn-danger btn-sm btn-delete-sub"
-                                                                            onclick="deleteSubmission('<%= r._id %>', '<%= studentRoll %>')"
-                                                                            title="Delete copy from database and Cloudinary"
-                                                                            aria-label="Delete submission for <%= studentRoll %>">
-                                                                            <svg width="14" height="14"
-                                                                                viewBox="0 0 24 24" fill="none"
-                                                                                stroke="currentColor" stroke-width="2"
-                                                                                stroke-linecap="round"
-                                                                                stroke-linejoin="round"
-                                                                                aria-hidden="true">
-                                                                                <polyline points="3 6 5 6 21 6">
-                                                                                </polyline>
-                                                                                <path
-                                                                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
-                                                                                </path>
-                                                                            </svg>
-                                                                        </button>
-                                                                        <% } %>
+                                                            <% } %>
+                                                            <% if (currentUser && currentUser.role==='admin') { %>
+                                                                <button type="button"
+                                                                    class="btn btn-danger btn-sm btn-delete-sub"
+                                                                    onclick="deleteSubmission('<%= r._id %>', '<%= studentRoll %>')"
+                                                                    title="Delete copy from database and Cloudinary"
+                                                                    aria-label="Delete submission for <%= studentRoll %>"
+                                                                    style="padding: 4px 7px;">
+                                                                    <svg width="13" height="13"
+                                                                        viewBox="0 0 24 24" fill="none"
+                                                                        stroke="currentColor" stroke-width="2"
+                                                                        stroke-linecap="round"
+                                                                        stroke-linejoin="round"
+                                                                        aria-hidden="true">
+                                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                                    </svg>
+                                                                </button>
+                                                            <% } %>
                                                         </div>
                                                     </td>
                                                 </tr>
