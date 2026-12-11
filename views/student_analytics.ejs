@@ -664,6 +664,29 @@
                 </div>
             </div>
 
+            <% if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'teacher')) { %>
+                <div class="card" style="padding: 1rem 1.25rem; margin-bottom: 1.25rem; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                    <search>
+                        <form action="/student/analytics" method="GET"
+                            style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <label for="lookupAnalyticsRoll"
+                                style="font-weight: 700; font-size: 0.875rem; color: var(--text-main);">
+                                Lookup Student Roll Number:
+                            </label>
+                            <input type="text" id="lookupAnalyticsRoll" name="roll" class="form-control"
+                                value="<%= targetRoll || '' %>" placeholder="e.g. 01234567" autocorrect="off"
+                                autocapitalize="none" spellcheck="false" style="max-width: 240px;">
+                            <button type="submit" class="btn btn-primary btn-sm">View Student Stats</button>
+                            <% if (targetRoll) { %>
+                                <a href="/student?roll=<%= encodeURIComponent(targetRoll) %>" class="btn btn-secondary btn-sm">
+                                    Open Student Dashboard
+                                </a>
+                            <% } %>
+                        </form>
+                    </search>
+                </div>
+            <% } %>
+
             <!-- Profile Summary Ribbon -->
             <header class="analytics-profile-banner">
                 <div class="analytics-student-info">

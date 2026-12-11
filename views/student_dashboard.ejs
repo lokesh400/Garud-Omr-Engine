@@ -1986,7 +1986,8 @@
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <a href="/student/analytics" class="btn-student-analytics-top">
+                            <% const analyticsRollQuery = targetRoll ? ('?roll=' + encodeURIComponent(targetRoll)) : ''; %>
+                            <a href="/student/analytics<%= analyticsRollQuery %>" class="btn-student-analytics-top">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                                 </svg>
@@ -2056,7 +2057,7 @@
                                                     <span class="folder-count-badge <%= (results && results.length > 0) ? 'has-papers' : 'empty' %>">
                                                         <%= results ? results.length : 0 %> <%= (results && results.length === 1) ? 'Test' : 'Tests' %>
                                                     </span>
-                                                    <a href="/student/analytics" class="folder-chart-badge" onclick="event.stopPropagation();" title="View Performance Charts across all tests">📈 Charts</a>
+                                                    <a href="/student/analytics<%= targetRoll ? ('?roll=' + encodeURIComponent(targetRoll)) : '' %>" class="folder-chart-badge" onclick="event.stopPropagation();" title="View Performance Charts across all tests">📈 Charts</a>
                                                 </div>
                                             </div>
                                             <div class="folder-card-body">
@@ -2084,7 +2085,7 @@
                                                             <span class="folder-count-badge <%= (f.count || 0) > 0 ? 'has-papers' : 'empty' %>">
                                                                 <%= f.count || 0 %> <%= (f.count === 1) ? 'Test' : 'Tests' %>
                                                             </span>
-                                                            <a href="/student/analytics?folder=<%= encodeURIComponent(f.name) %>" class="folder-chart-badge" onclick="event.stopPropagation();" title="View Performance Charts for <%= f.name %>">📈 Charts</a>
+                                                            <a href="/student/analytics?folder=<%= encodeURIComponent(f.name) %><%= targetRoll ? ('&roll=' + encodeURIComponent(targetRoll)) : '' %>" class="folder-chart-badge" onclick="event.stopPropagation();" title="View Performance Charts for <%= f.name %>">📈 Charts</a>
                                                         </div>
                                                     </div>
                                                     <div class="folder-card-body">
@@ -2132,7 +2133,7 @@
                                         </div>
 
                                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                            <a href="/student/analytics" id="btnFolderAnalyticsLink" class="btn-folder-analytics-nav" title="View dedicated performance charts for this folder">
+                                            <a href="/student/analytics<%= targetRoll ? ('?roll=' + encodeURIComponent(targetRoll)) : '' %>" id="btnFolderAnalyticsLink" class="btn-folder-analytics-nav" title="View dedicated performance charts for this folder">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                                                 </svg>
@@ -2645,7 +2646,12 @@
                         }
 
                         if (chartLink) {
-                            chartLink.href = '/student/analytics' + (folderName && folderName !== 'all' ? '?folder=' + encodeURIComponent(folderName) : '');
+                            const rollParam = <%- JSON.stringify(targetRoll || '') %>;
+                            const qs = new URLSearchParams();
+                            if (folderName && folderName !== 'all') qs.set('folder', folderName);
+                            if (rollParam) qs.set('roll', rollParam);
+                            const qStr = qs.toString();
+                            chartLink.href = '/student/analytics' + (qStr ? '?' + qStr : '');
                         }
 
                         filterExamCardsInsideFolder();
@@ -2670,7 +2676,8 @@
                         if (foldersSec) foldersSec.style.display = 'block';
                         if (testsSec) testsSec.style.display = 'none';
                         if (chartLink) {
-                            chartLink.href = '/student/analytics';
+                            const rollParam = <%- JSON.stringify(targetRoll || '') %>;
+                            chartLink.href = '/student/analytics' + (rollParam ? '?roll=' + encodeURIComponent(rollParam) : '');
                         }
 
                         if (updateHistory) {
