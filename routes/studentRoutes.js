@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const { fetchStudentResultsData } = require('../services/studentService');
+const User = require('../models/User');
 
 // Student Results Portal (scoped strictly to the signed-in student's roll number, or Admin/Teacher lookup)
 router.get('/student', requireAuth, async (req, res) => {
@@ -18,6 +19,15 @@ router.get('/student', requireAuth, async (req, res) => {
 router.get('/student/analytics', requireAuth, async (req, res) => {
     try {
         const data = await fetchStudentResultsData(req);
+        const role = (req.user && req.user.role) || (req.session && req.session.user && req.session.user.role) || '';
+        if (role === 'admin' || role === 'teacher') {
+            data.studentsList = await User.find({ role: 'student' })
+                .select('fullName username rollnumber')
+                .sort({ fullName: 1, username: 1 })
+                .lean();
+        } else {
+            data.studentsList = [];
+        }
         res.render('student_analytics', data);
     } catch (error) {
         console.error('Error loading student analytics:', error);
