@@ -427,6 +427,13 @@ async function handlePaperUpdate(req, res) {
             paper.max_marks = Number(max_marks);
         }
 
+        if (req.body && req.body.createdAt) {
+            const parsedDate = new Date(req.body.createdAt);
+            if (!isNaN(parsedDate.getTime())) {
+                paper.createdAt = parsedDate;
+            }
+        }
+
         await paper.save();
 
         res.json({
@@ -439,7 +446,8 @@ async function handlePaperUpdate(req, res) {
                 category: paper.category,
                 total_questions: paper.total_questions,
                 max_marks: paper.max_marks,
-                sections: paper.sections
+                sections: paper.sections,
+                createdAt: paper.createdAt
             }
         });
     } catch (err) {
