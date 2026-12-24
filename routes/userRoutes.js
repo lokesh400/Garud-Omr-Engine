@@ -1,6 +1,17 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const Paper = require('../models/Paper');
+const Submission = require('../models/Submission');
+const {
+    getSortedGradedPaperResults,
+    buildStudentNameMap
+} = require('../services/paperService');
+const {
+    postSignedToWhatsAppServer,
+    formatStudentWhatsAppMessage
+} = require('../services/whatsappResultsService');
 const {
     requireAdmin,
     isApiRequest,
@@ -444,6 +455,146 @@ router.post('/users/:id/delete', requireAdmin, requireDeleteEmailVerification('u
         const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
         if (wantsJson) return res.status(500).json({ success: false, error: err.message || 'Could not delete user.' });
         return res.redirect('/users?error=' + encodeURIComponent(err.message || 'Could not delete user.'));
+    }
+});
+
+// Send ALL evaluated test results of a student to their registered Parent WhatsApp
+router.post('/users/:id/send-all-results-whatsapp', requireAdmin, async (req, res) => {
+    try {
+        if (!isValidMongoId(req.params.id)) {
+            return res.status(400).json({ success: false, error: 'Invalid user identifier.' });
+        }
+
+        const targetUser = await User.findById(req.params.id).lean();
+        if (!targetUser) {
+            return res.status(404).json({ success: false, error: 'Student user not found.' });
+        }
+
+        const rawPhone = String(targetUser.parentPhone || targetUser.phone || '').replace(/\D/g, '');
+        const cleanPhone = rawPhone.length >= 10 ? rawPhone.slice(-10) : '';
+        if (!cleanPhone || cleanPhone.length !== 10) {
+            return res.status(400).json({
+                success: false,
+                error: 'No valid 10-digit Parent WhatsApp number is registered for this student. Please add a phone number first.'
+            });
+        }
+
+        const roll = String(targetUser.rollnumber || targetUser.username || '').trim();
+        if (!roll) {
+            return res.status(400).json({ success: false, error: 'No roll number or username found for this student.' });
+        }
+
+        const rollVariants = [...new Set([roll, roll.toUpperCase(), roll.toLowerCase()])];
+        const submissions = await Submission.find({
+            $or: [
+                { rollnumber: { $in: rollVariants } },
+                { rollNumber: { $in: rollVariants } }
+            ]
+        }).sort({ submitted_at: 1, scannedAt: 1, _id: 1 }).lean();
+
+        if (!submissions || submissions.length === 0) {
+            return res.status(400).json({
+                success: false,
+                error: `No evaluated test results found for Roll ${roll}.`
+            });
+        }
+
+        // Keep latest submission per paperId
+        const latestByPaper = new Map();
+        for (const sub of submissions) {
+            const pid = String(sub.paper_id || sub.paperId || '').trim();
+            if (pid) {
+                latestByPaper.set(pid, sub);
+            }
+        }
+
+        const lowRoll = roll.toLowerCase();
+        const messagesToSend = [];
+
+        for (const [pid, sub] of latestByPaper.entries()) {
+            let paper = null;
+            const paperQuery = [{ _id: pid }];
+            if (mongoose.Types.ObjectId.isValid(pid) && String(new mongoose.Types.ObjectId(pid)) === pid) {
+                paperQuery.push({ _id: new mongoose.Types.ObjectId(pid) });
+            }
+            paper = await Paper.findOne({ $or: paperQuery });
+
+            const sortedResults = await getSortedGradedPaperResults(paper, pid);
+            const totalStudents = sortedResults.length || 1;
+            const subId = String(sub._id || '');
+
+            let matchedIdx = sortedResults.findIndex(r => String(r._id || r.id || '') === subId);
+            if (matchedIdx === -1) {
+                matchedIdx = sortedResults.findIndex(r => String(r.rollnumber || r.rollNumber || '').trim().toLowerCase() === lowRoll);
+            }
+            if (matchedIdx === -1) continue;
+
+            const matchedResult = sortedResults[matchedIdx];
+            const studentNameByRoll = await buildStudentNameMap([matchedResult]);
+            matchedResult.studentName =
+                (targetUser.fullName && String(targetUser.fullName).trim()) ||
+                studentNameByRoll[lowRoll] ||
+                matchedResult.studentName ||
+                `Roll ${roll}`;
+
+            const rank = matchedResult.rank || (matchedIdx + 1);
+            const paperMeta = paper || {
+                title: matchedResult.paperTitle || 'Examination',
+                exam_type: matchedResult.paperExamType || matchedResult.examType || 'standard',
+                subject: matchedResult.paperSubject || 'General',
+                max_marks: matchedResult.maxMarks || 300
+            };
+
+            const text = formatStudentWhatsAppMessage(matchedResult, paperMeta, rank, totalStudents);
+            messagesToSend.push({ paperTitle: paperMeta.title || 'Examination', text });
+        }
+
+        if (messagesToSend.length === 0) {
+            return res.status(400).json({ success: false, error: 'Could not resolve any graded test results for this student.' });
+        }
+
+        let sentCount = 0;
+        let failedCount = 0;
+        let lastError = '';
+
+        for (let i = 0; i < messagesToSend.length; i++) {
+            try {
+                await postSignedToWhatsAppServer('/send', {
+                    to: cleanPhone,
+                    message: messagesToSend[i].text
+                });
+                sentCount++;
+            } catch (sendErr) {
+                failedCount++;
+                lastError = sendErr.message;
+                console.error(`[User All Results WA] Failed for ${roll} (${messagesToSend[i].paperTitle}):`, sendErr.message);
+            }
+
+            if (i < messagesToSend.length - 1) {
+                await new Promise(r => setTimeout(r, 1200));
+            }
+        }
+
+        if (sentCount === 0) {
+            return res.status(502).json({
+                success: false,
+                error: `Failed to send WhatsApp results: ${lastError || 'WhatsApp server error'}`
+            });
+        }
+
+        return res.json({
+            success: true,
+            sentCount,
+            failedCount,
+            totalTests: messagesToSend.length,
+            phone: cleanPhone,
+            message: failedCount > 0
+                ? `Sent ${sentCount} of ${messagesToSend.length} test result(s) to +91 ${cleanPhone} (${failedCount} failed).`
+                : `Successfully sent all ${sentCount} test result(s) for ${targetUser.fullName || roll} to +91 ${cleanPhone}.`
+        });
+    } catch (err) {
+        console.error('[User All Results WA Error]:', err);
+        return res.status(500).json({ success: false, error: err.message || 'Failed to send test results on WhatsApp.' });
     }
 });
 

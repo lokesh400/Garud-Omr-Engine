@@ -1088,6 +1088,21 @@
                                                 </svg>
                                                 <%= parentPhoneStr ? 'Edit Phone' : 'Add Phone' %>
                                             </button>
+                                            <% if (u.role === 'student') { %>
+                                            <!-- Send All Test Results on WhatsApp -->
+                                            <button type="button"
+                                                    id="btn-send-results-<%= u._id %>"
+                                                    class="btn-act"
+                                                    style="background: #ECFDF5; color: #065F46; border-color: #A7F3D0;"
+                                                    title="Send all evaluated test results of this student on WhatsApp"
+                                                    onclick="sendAllResultsWhatsApp('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                                </svg>
+                                                Send Results
+                                            </button>
+                                            <% } %>
                                             <!-- Edit/Add Email Button -->
                                             <button type="button"
                                                     id="btn-action-email-<%= u._id %>"
@@ -2208,6 +2223,39 @@
                     runBulkParsePreview();
                 }
             });
+        }
+
+        async function sendAllResultsWhatsApp(userId, username, fullName) {
+            const label = fullName || ('@' + username);
+            if (!confirm(`Send ALL evaluated test results for ${label} to their registered Parent WhatsApp number?`)) {
+                return;
+            }
+
+            const btn = document.getElementById('btn-send-results-' + userId);
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Sending...';
+            }
+
+            try {
+                const res = await fetch('/users/' + encodeURIComponent(userId) + '/send-all-results-whatsapp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to send test results on WhatsApp.');
+                }
+                alert(data.message || 'All test results sent on WhatsApp.');
+            } catch (err) {
+                alert('WhatsApp Send Error: ' + err.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
         }
     </script>
     <%- include('partials/sidebar_end') %>
