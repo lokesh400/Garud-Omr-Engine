@@ -509,7 +509,8 @@ router.post('/users/:id/send-all-results-whatsapp', requireAdmin, async (req, re
         }
 
         const lowRoll = roll.toLowerCase();
-        const messagesToSend = [];
+        const studentDisplayName = (targetUser.fullName && String(targetUser.fullName).trim()) || `Roll ${roll}`;
+        const testBlocks = [];
 
         for (const [pid, sub] of latestByPaper.entries()) {
             let paper = null;
@@ -530,67 +531,56 @@ router.post('/users/:id/send-all-results-whatsapp', requireAdmin, async (req, re
             if (matchedIdx === -1) continue;
 
             const matchedResult = sortedResults[matchedIdx];
-            const studentNameByRoll = await buildStudentNameMap([matchedResult]);
-            matchedResult.studentName =
-                (targetUser.fullName && String(targetUser.fullName).trim()) ||
-                studentNameByRoll[lowRoll] ||
-                matchedResult.studentName ||
-                `Roll ${roll}`;
-
             const rank = matchedResult.rank || (matchedIdx + 1);
-            const paperMeta = paper || {
-                title: matchedResult.paperTitle || 'Examination',
-                exam_type: matchedResult.paperExamType || matchedResult.examType || 'standard',
-                subject: matchedResult.paperSubject || 'General',
-                max_marks: matchedResult.maxMarks || 300
-            };
+            const paperTitle = (paper && paper.title) || matchedResult.paperTitle || 'Examination';
+            const rawDate = (paper && (paper.exam_date || paper.createdAt)) || sub.submitted_at || sub.scannedAt;
+            const dateStr = rawDate
+                ? new Date(rawDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                : 'N/A';
 
-            const text = formatStudentWhatsAppMessage(matchedResult, paperMeta, rank, totalStudents);
-            messagesToSend.push({ paperTitle: paperMeta.title || 'Examination', text });
+            const score = matchedResult.allSectionsSummary
+                ? matchedResult.allSectionsSummary.obtainedMarks
+                : (matchedResult.aggregateMarks !== undefined ? matchedResult.aggregateMarks : matchedResult.score);
+            const maxMarks = matchedResult.maxMarks || ((paper && (paper.max_marks || (paper.numQuestions * 4))) || 300);
+
+            let subjectLines = '';
+            if (Array.isArray(matchedResult.sectionWise) && matchedResult.sectionWise.length > 0) {
+                subjectLines = matchedResult.sectionWise
+                    .map(s => `• ${s.sectionName}: ${s.marks}/${s.maxMarks}`)
+                    .join('\n');
+            }
+
+            const block = [
+                `📝 *${paperTitle}* (${dateStr})`,
+                subjectLines || null,
+                `🎯 Total: *${score}/${maxMarks}* | 🏆 Rank: *#${rank}/${totalStudents}*`
+            ].filter(Boolean).join('\n');
+
+            testBlocks.push(block);
         }
 
-        if (messagesToSend.length === 0) {
+        if (testBlocks.length === 0) {
             return res.status(400).json({ success: false, error: 'Could not resolve any graded test results for this student.' });
         }
 
-        let sentCount = 0;
-        let failedCount = 0;
-        let lastError = '';
+        const singleMessage = [
+            `🦅 *Garud Classes*`,
+            `👤 *${studentDisplayName}* | Roll: *${roll}*`,
+            `━━━━━━━━━━━━━━━━━━━━`,
+            testBlocks.join('\n\n')
+        ].join('\n');
 
-        for (let i = 0; i < messagesToSend.length; i++) {
-            try {
-                await postSignedToWhatsAppServer('/send', {
-                    to: cleanPhone,
-                    message: messagesToSend[i].text
-                });
-                sentCount++;
-            } catch (sendErr) {
-                failedCount++;
-                lastError = sendErr.message;
-                console.error(`[User All Results WA] Failed for ${roll} (${messagesToSend[i].paperTitle}):`, sendErr.message);
-            }
-
-            if (i < messagesToSend.length - 1) {
-                await new Promise(r => setTimeout(r, 1200));
-            }
-        }
-
-        if (sentCount === 0) {
-            return res.status(502).json({
-                success: false,
-                error: `Failed to send WhatsApp results: ${lastError || 'WhatsApp server error'}`
-            });
-        }
+        await postSignedToWhatsAppServer('/send', {
+            to: cleanPhone,
+            message: singleMessage
+        });
 
         return res.json({
             success: true,
-            sentCount,
-            failedCount,
-            totalTests: messagesToSend.length,
+            sentCount: 1,
+            totalTests: testBlocks.length,
             phone: cleanPhone,
-            message: failedCount > 0
-                ? `Sent ${sentCount} of ${messagesToSend.length} test result(s) to +91 ${cleanPhone} (${failedCount} failed).`
-                : `Successfully sent all ${sentCount} test result(s) for ${targetUser.fullName || roll} to +91 ${cleanPhone}.`
+            message: `Successfully sent ${testBlocks.length} test result(s) in a single WhatsApp message to +91 ${cleanPhone}.`
         });
     } catch (err) {
         console.error('[User All Results WA Error]:', err);
