@@ -1115,9 +1115,7 @@
                                                                 <td>
                                                                     <span class="um-role-badge <%= roleStr %>">
                                                                         <span class="um-role-dot"></span>
-                                                                        <%= roleStr==='admin' ? 'Admin' :
-                                                                            (roleStr==='teacher' ? 'Teacher (Viewer)'
-                                                                            : 'Student' ) %>
+                                                                        <%= roleStr==='admin' ? 'Admin' : (roleStr==='teacher' ? 'Teacher (Viewer)' : 'Student') %>
                                                                     </span>
                                                                 </td>
                                                                 <td>
@@ -1139,10 +1137,7 @@
                                                                     <% if (emailStr) { %>
                                                                         <button type="button"
                                                                             class="btn-contact-status is-set"
-                                                                            onclick="openEditEmailModal('<%= u._id %>', '<%= emailStr.replace(/'/g, "
-                                                                            \\'") %>', '<%= userStr.replace(/'/g, "\\'"
-                                                                                ) %>', '<%= nameStr.replace(/'/g, "\\'"
-                                                                                    ) %>')" title="<%= emailStr %>
+                                                                            onclick="openEditEmailModal('<%= u._id %>', '<%= emailStr.replace(/'/g, "\\'") %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')" title="<%= emailStr %>
                                                                                         (Click to edit email)"
                                                                                         style="display: inline-flex;
                                                                                         align-items: center; gap: 4px;
@@ -1172,8 +1167,7 @@
                                                                         <% } else { %>
                                                                             <button type="button"
                                                                                 class="btn-contact-status is-missing"
-                                                                                onclick="openEditEmailModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "
-                                                                                \\'") %>', '<%=
+                                                                                onclick="openEditEmailModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "\\'") %>', '<%=
                                                                                     nameStr.replace(/'/g, "\\'" ) %>')"
                                                                                     title="No email set (Click to add
                                                                                     email)" style="display: inline-flex;
@@ -1206,9 +1200,7 @@
                                                                     <% if (parentPhoneStr) { %>
                                                                         <button type="button"
                                                                             class="btn-contact-status is-set"
-                                                                            onclick="openEditPhoneModal('<%= u._id %>', '<%= parentPhoneStr %>', '<%= userStr.replace(/'/g, "
-                                                                            \\'") %>', '<%= nameStr.replace(/'/g, "\\'"
-                                                                                ) %>')" title="<%= parentPhoneStr %>
+                                                                            onclick="openEditPhoneModal('<%= u._id %>', '<%= parentPhoneStr %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')" title="<%= parentPhoneStr %>
                                                                                     (Click to edit phone)"
                                                                                     style="display: inline-flex;
                                                                                     align-items: center; gap: 4px;
@@ -1233,8 +1225,7 @@
                                                                         <% } else { %>
                                                                             <button type="button"
                                                                                 class="btn-contact-status is-missing"
-                                                                                onclick="openEditPhoneModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "
-                                                                                \\'") %>', '<%=
+                                                                                onclick="openEditPhoneModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "\\'") %>', '<%=
                                                                                     nameStr.replace(/'/g, "\\'" ) %>')"
                                                                                     title="No parent phone set (Click to
                                                                                     add phone)" style="display:
@@ -1268,8 +1259,7 @@
                                                                                 class="btn-act"
                                                                                 style="background: #ECFDF5; color: #065F46; border-color: #A7F3D0;"
                                                                                 title="Send all evaluated test results of this student on WhatsApp"
-                                                                                onclick="sendAllResultsWhatsApp('<%= u._id %>', '<%= userStr.replace(/'/g, "
-                                                                                \\'") %>', '<%=
+                                                                                onclick="sendAllResultsWhatsApp('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%=
                                                                                     nameStr.replace(/'/g, "\\'" ) %>')">
                                                                                     <svg width="12" height="12"
                                                                                         viewBox="0 0 24 24" fill="none"
@@ -1293,8 +1283,7 @@
                                                                                     title="Edit user display name"
                                                                                     aria-label="Edit user display name"
                                                                                     style="padding: 5px 7px;"
-                                                                                    onclick="openEditNameModal('<%= u._id %>', '<%= nameStr.replace(/'/g, "
-                                                                                    \\'") %>', '<%=
+                                                                                    onclick="openEditNameModal('<%= u._id %>', '<%= nameStr.replace(/'/g, "\\'") %>', '<%=
                                                                                         userStr.replace(/'/g, "\\'" ) %>
                                                                                         ')">
                                                                                         <svg width="13" height="13"
@@ -1319,8 +1308,7 @@
                                                                                     title="Reset password for this user"
                                                                                     aria-label="Reset password"
                                                                                     style="padding: 5px 7px;"
-                                                                                    onclick="openResetPasswordModal('<%= u._id %>', '<%= userStr.replace(/'/g, "
-                                                                                    \\'") %>', '<%=
+                                                                                    onclick="openResetPasswordModal('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%=
                                                                                         nameStr.replace(/'/g, "\\'" ) %>
                                                                                         ')">
                                                                                         <svg width="13" height="13"
@@ -1343,8 +1331,7 @@
                                                                                     <button type="button"
                                                                                         class="btn-act btn-act-del"
                                                                                         title="Delete account"
-                                                                                        onclick="confirmDeleteUser('<%= u._id %>', '<%= userStr.replace(/'/g, "
-                                                                                        \\'") %>')">
+                                                                                        onclick="confirmDeleteUser('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>')">
                                                                                         <svg width="12" height="12"
                                                                                             viewBox="0 0 24 24"
                                                                                             fill="none"
