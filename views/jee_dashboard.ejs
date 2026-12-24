@@ -1285,7 +1285,188 @@
                 exitFolderView(false);
             }
         });
+
+        function openEditFolderModal(id, name, desc) {
+            document.getElementById('editJeeFolderId').value = id;
+            document.getElementById('editJeeFolderNameInput').value = name || '';
+            document.getElementById('editJeeFolderDescInput').value = desc || '';
+            const m = document.getElementById('editFolderModal');
+            if (m) {
+                if (typeof m.showModal === 'function') m.showModal();
+                else m.setAttribute('open', '');
+            }
+        }
+
+        async function submitEditFolder(e) {
+            e.preventDefault();
+            const folderId = document.getElementById('editJeeFolderId').value;
+            const name = document.getElementById('editJeeFolderNameInput').value.trim();
+            const desc = document.getElementById('editJeeFolderDescInput').value.trim();
+            if (!name) return;
+            const btn = document.getElementById('btnSubmitEditJeeFolder');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            try {
+                const res = await fetch('/api/folders/' + encodeURIComponent(folderId), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, description: desc })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to update folder');
+                }
+                document.getElementById('editFolderModal').close();
+                alert(`Folder updated to "${data.folder.name}" successfully!`);
+                window.location.href = '/jee?folder=' + encodeURIComponent(data.folder.name);
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Changes';
+            }
+        }
+
+        function openEditJeePaperModal(id, title, subject, category, totalQ, maxMarks) {
+            document.getElementById('editJeePaperId').value = id;
+            document.getElementById('editJeePaperTitle').value = title || '';
+            document.getElementById('editJeePaperSubject').value = subject || 'Physics, Chemistry, Mathematics';
+            document.getElementById('editJeePaperTotalQ').value = totalQ || 75;
+            document.getElementById('editJeePaperMaxMarks').value = maxMarks || 300;
+
+            const sel = document.getElementById('editJeePaperFolder');
+            if (sel) {
+                const cat = (category || '12th JEE').trim();
+                let found = false;
+                for (let i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value.toLowerCase() === cat.toLowerCase()) {
+                        sel.selectedIndex = i;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    sel.add(new Option(cat, cat));
+                    sel.value = cat;
+                }
+            }
+
+            const m = document.getElementById('editJeePaperModal');
+            if (m) {
+                if (typeof m.showModal === 'function') m.showModal();
+                else m.setAttribute('open', '');
+            }
+        }
+
+        async function submitEditJeePaper(e) {
+            e.preventDefault();
+            const paperId = document.getElementById('editJeePaperId').value;
+            const title = document.getElementById('editJeePaperTitle').value.trim();
+            const subject = document.getElementById('editJeePaperSubject').value.trim();
+            const category = document.getElementById('editJeePaperFolder').value;
+            const totalQ = parseInt(document.getElementById('editJeePaperTotalQ').value, 10);
+            const maxMarks = parseInt(document.getElementById('editJeePaperMaxMarks').value, 10);
+
+            if (!title) {
+                alert('Please enter a test title.');
+                return;
+            }
+            const btn = document.getElementById('btnSubmitEditJeePaper');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            try {
+                const res = await fetch('/api/paper/' + encodeURIComponent(paperId), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title,
+                        subject,
+                        category,
+                        total_questions: isNaN(totalQ) ? 75 : totalQ,
+                        max_marks: isNaN(maxMarks) ? 300 : maxMarks
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to update test details');
+                }
+                document.getElementById('editJeePaperModal').close();
+                alert(`Test "${data.paper.title}" updated successfully!`);
+                window.location.reload();
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Changes';
+            }
+        }
     </script>
+
+    <!-- Edit JEE Folder Modal -->
+    <dialog id="editFolderModal" class="folder-modal-dialog" closedby="any" style="max-width: 420px; border-radius: 12px; border: 1px solid #CBD5E1; padding: 0; box-shadow: 0 12px 30px rgba(0,0,0,0.18); background: #FFFFFF;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #1E293B;">Edit JEE Folder</h3>
+            <button type="button" onclick="document.getElementById('editFolderModal').close()" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B;">&times;</button>
+        </div>
+        <form onsubmit="submitEditFolder(event)" style="padding: 20px;">
+            <input type="hidden" id="editJeeFolderId">
+            <div style="margin-bottom: 14px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Folder Name *</label>
+                <input type="text" id="editJeeFolderNameInput" required style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem;">
+            </div>
+            <div style="margin-bottom: 18px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px;">Description (Optional)</label>
+                <input type="text" id="editJeeFolderDescInput" style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem;">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('editFolderModal').close()">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm" id="btnSubmitEditJeeFolder">Save Changes</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Edit JEE Test Details Modal -->
+    <dialog id="editJeePaperModal" class="folder-modal-dialog" closedby="any" style="max-width: 460px; border-radius: 12px; border: 1px solid #CBD5E1; padding: 0; box-shadow: 0 12px 30px rgba(0,0,0,0.18); background: #FFFFFF;">
+        <div style="padding: 16px 20px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #1E293B;">Edit JEE Test Details</h3>
+            <button type="button" onclick="document.getElementById('editJeePaperModal').close()" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B;">&times;</button>
+        </div>
+        <form onsubmit="submitEditJeePaper(event)" style="padding: 20px;">
+            <input type="hidden" id="editJeePaperId">
+            <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 5px;">Test Title *</label>
+                <input type="text" id="editJeePaperTitle" required style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem;">
+            </div>
+            <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 5px;">Subject</label>
+                <input type="text" id="editJeePaperSubject" style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem;">
+            </div>
+            <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 5px;">Folder / Batch</label>
+                <select id="editJeePaperFolder" style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem; background: #FFF;">
+                    <% if (typeof folders !== 'undefined' && folders.length > 0) { %>
+                        <% folders.forEach(f => { %>
+                            <option value="<%= f.name %>"><%= f.name %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px;">
+                <div>
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 5px;">Total Questions</label>
+                    <input type="number" id="editJeePaperTotalQ" min="1" max="200" style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 5px;">Max Marks</label>
+                    <input type="number" id="editJeePaperMaxMarks" min="1" style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.9rem;">
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('editJeePaperModal').close()">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm" id="btnSubmitEditJeePaper">Save Changes</button>
+            </div>
+        </form>
+    </dialog>
     <%- include('partials/sidebar_end') %>
 </body>
 
