@@ -19,7 +19,6 @@
         }
 
         .users-page-wrap {
-            max-width: none;
             width: 100%;
             margin: 0;
             padding: 1.5rem 1.25rem 4rem 1.25rem;
@@ -173,10 +172,25 @@
             flex-shrink: 0;
         }
 
-        .um-stat-icon.total { background: #EFF6FF; color: #2563EB; }
-        .um-stat-icon.student { background: #ECFDF5; color: #059669; }
-        .um-stat-icon.teacher { background: #FAF5FF; color: #7E22CE; }
-        .um-stat-icon.admin { background: #FEF3C7; color: #D97706; }
+        .um-stat-icon.total {
+            background: #EFF6FF;
+            color: #2563EB;
+        }
+
+        .um-stat-icon.student {
+            background: #ECFDF5;
+            color: #059669;
+        }
+
+        .um-stat-icon.teacher {
+            background: #FAF5FF;
+            color: #7E22CE;
+        }
+
+        .um-stat-icon.admin {
+            background: #FEF3C7;
+            color: #D97706;
+        }
 
         .um-stat-label {
             font-size: 0.78rem;
@@ -347,19 +361,35 @@
             text-transform: uppercase;
         }
 
-        .um-user-avatar.admin { background: #EEF2FF; color: #4F46E5; border: 1.5px solid #C7D2FE; }
-        .um-user-avatar.teacher { background: #FAF5FF; color: #7E22CE; border: 1.5px solid #E9D5FF; }
-        .um-user-avatar.student { background: #ECFDF5; color: #059669; border: 1.5px solid #A7F3D0; }
+        .um-user-avatar.admin {
+            background: #EEF2FF;
+            color: #4F46E5;
+            border: 1.5px solid #C7D2FE;
+        }
+
+        .um-user-avatar.teacher {
+            background: #FAF5FF;
+            color: #7E22CE;
+            border: 1.5px solid #E9D5FF;
+        }
+
+        .um-user-avatar.student {
+            background: #ECFDF5;
+            color: #059669;
+            border: 1.5px solid #A7F3D0;
+        }
 
         .user-student-link {
             color: inherit;
             text-decoration: none;
             transition: color 140ms ease;
         }
+
         .user-student-link:hover {
             color: var(--primary);
             text-decoration: underline;
         }
+
         .um-user-name {
             font-weight: 700;
             color: var(--um-text-dark);
@@ -788,7 +818,8 @@
             transition: all 140ms ease;
         }
 
-        .um-dropzone:hover, .um-dropzone.is-dragover {
+        .um-dropzone:hover,
+        .um-dropzone.is-dragover {
             border-color: #2563EB;
             background: #EFF6FF;
         }
@@ -824,985 +855,1240 @@
 
 <body>
     <%- include('partials/sidebar_start', { activeNav: 'users' }) %>
-    <div class="users-page-wrap">
+        <div class="users-page-wrap">
 
-        <!-- Top Header Strip -->
-        <header class="um-header-strip">
-            <div class="um-header-left">
-                <div class="um-header-avatar">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            <!-- Top Header Strip -->
+            <header class="um-header-strip">
+                <div class="um-header-left">
+                    <div class="um-header-avatar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="um-header-title">User Management</h1>
+                        <p class="um-header-sub">Manage student and staff credentials, reset passwords, and bulk import
+                            accounts.</p>
+                    </div>
+                </div>
+
+                <div class="um-header-actions">
+                    <button type="button" class="btn-um-secondary" onclick="openBulkUploadModal()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        Bulk Upload Students
+                    </button>
+
+                    <button type="button" class="btn-um-primary" onclick="openCreateUserModal()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        New User
+                    </button>
+                </div>
+            </header>
+
+            <!-- Notification Alerts -->
+            <% if (typeof error !=='undefined' && error) { %>
+                <div class="alert-banner alert-error" role="alert">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
                     </svg>
+                    <span>
+                        <%= error %>
+                    </span>
                 </div>
-                <div>
-                    <h1 class="um-header-title">User Management</h1>
-                    <p class="um-header-sub">Manage student and staff credentials, reset passwords, and bulk import accounts.</p>
-                </div>
-            </div>
-
-            <div class="um-header-actions">
-                <button type="button" class="btn-um-secondary" onclick="openBulkUploadModal()">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                    Bulk Upload Students
-                </button>
-
-                <button type="button" class="btn-um-primary" onclick="openCreateUserModal()">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    New User
-                </button>
-            </div>
-        </header>
-
-        <!-- Notification Alerts -->
-        <% if (typeof error !== 'undefined' && error) { %>
-            <div class="alert-banner alert-error" role="alert">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="12"></line>
-                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-                <span><%= error %></span>
-            </div>
-        <% } %>
-        <% if (typeof message !== 'undefined' && message) { %>
-            <div class="alert-banner alert-success" role="status">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <span><%= message %></span>
-            </div>
-        <% } %>
-
-        <%
-            const totalCount = users ? users.length : 0;
-            const studentCount = users ? users.filter(u => u.role === 'student').length : 0;
-            const teacherCount = users ? users.filter(u => u.role === 'teacher').length : 0;
-            const adminCount = users ? users.filter(u => u.role === 'admin').length : 0;
-        %>
-
-        <!-- Metric Stats Cards Strip -->
-        <section class="um-stats-grid">
-            <div class="um-stat-card">
-                <div class="um-stat-icon total">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                </div>
-                <div>
-                    <div class="um-stat-label">Total Accounts</div>
-                    <div class="um-stat-value" id="statTotalUsers"><%= totalCount %></div>
-                </div>
-            </div>
-
-            <div class="um-stat-card">
-                <div class="um-stat-icon student">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-                    </svg>
-                </div>
-                <div>
-                    <div class="um-stat-label">Students</div>
-                    <div class="um-stat-value" id="statStudentUsers"><%= studentCount %></div>
-                </div>
-            </div>
-
-            <div class="um-stat-card">
-                <div class="um-stat-icon teacher">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                    </svg>
-                </div>
-                <div>
-                    <div class="um-stat-label">Teachers (Viewers)</div>
-                    <div class="um-stat-value" id="statTeacherUsers"><%= teacherCount %></div>
-                </div>
-            </div>
-
-            <div class="um-stat-card">
-                <div class="um-stat-icon admin">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                </div>
-                <div>
-                    <div class="um-stat-label">Admins</div>
-                    <div class="um-stat-value" id="statAdminUsers"><%= adminCount %></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Filter & Search Bar -->
-        <div class="um-filter-bar">
-            <div class="um-role-pills">
-                <button type="button" class="um-pill-btn active" onclick="setRoleFilter('all', this)">
-                    All (<span id="pillCountAll"><%= totalCount %></span>)
-                </button>
-                <button type="button" class="um-pill-btn" onclick="setRoleFilter('student', this)">
-                    Students (<span id="pillCountStudent"><%= studentCount %></span>)
-                </button>
-                <button type="button" class="um-pill-btn" onclick="setRoleFilter('teacher', this)">
-                    Teachers (<span id="pillCountTeacher"><%= teacherCount %></span>)
-                </button>
-                <button type="button" class="um-pill-btn" onclick="setRoleFilter('admin', this)">
-                    Admins (<span id="pillCountAdmin"><%= adminCount %></span>)
-                </button>
-            </div>
-
-            <div class="um-search-wrap">
-                <span class="um-search-icon" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </span>
-                <input type="search" id="umUserSearch" placeholder="Search by name, roll, or username..." oninput="filterUsersTable()">
-            </div>
-        </div>
-
-        <!-- Users Table Card -->
-        <div class="um-table-card">
-            <div class="um-table-responsive">
-                <table class="um-table">
-                    <thead>
-                        <tr>
-                            <th>User Account</th>
-                            <th>Role</th>
-                            <th>Roll Number</th>
-                            <th style="text-align: center; width: 72px;">Email</th>
-                            <th style="text-align: center; width: 72px;">Phone</th>
-                            <th style="text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="umUsersTbody">
-                        <% if (users && users.length > 0) { %>
-                            <% users.forEach(u => { %>
-                                <%
-                                    const isSelf = currentUser && String(currentUser._id) === String(u._id);
-                                    const roleStr = (u.role || 'student').toLowerCase();
-                                    const nameStr = (u.fullName || '').trim();
-                                    const rollStr = (u.rollnumber || '').trim();
-                                    const userStr = (u.username || '').trim();
-                                    const emailStr = (u.email || '').trim();
-                                    const parentPhoneStr = (u.parentPhone || '').trim();
-                                    const searchContent = `${userStr} ${nameStr} ${rollStr} ${roleStr} ${emailStr} ${parentPhoneStr}`.toLowerCase();
-                                    const initials = (nameStr || userStr)
-                                        .split(/\s+/)
-                                        .filter(Boolean)
-                                        .slice(0, 2)
-                                        .map(w => w[0])
-                                        .join('')
-                                        .toUpperCase() || 'U';
-                                %>
-                                <tr class="user-row" data-role="<%= roleStr %>" data-search="<%= searchContent %>" id="row-<%= u._id %>">
-                                    <td>
-                                        <div class="um-user-cell">
-                                            <div class="um-user-avatar <%= roleStr %>">
-                                                <%= initials %>
-                                            </div>
-                                            <div>
-                                                <div class="um-user-name">
-                                                    <% if (roleStr === 'student' && (rollStr || userStr)) { %>
-                                                        <a href="/student?roll=<%= encodeURIComponent(rollStr || userStr) %>"
-                                                           class="user-fullname-display user-student-link"
-                                                           title="Open <%= nameStr || userStr %>'s Student Dashboard"><%= nameStr || userStr %></a>
-                                                    <% } else { %>
-                                                        <span class="user-fullname-display"><%= nameStr || userStr %></span>
-                                                    <% } %>
-                                                    <% if (isSelf) { %>
-                                                        <span class="um-badge-you">You</span>
-                                                    <% } %>
-                                                </div>
-                                                <div class="um-user-handle">@<%= userStr %></div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="um-role-badge <%= roleStr %>">
-                                            <span class="um-role-dot"></span>
-                                            <%= roleStr === 'admin' ? 'Admin' : (roleStr === 'teacher' ? 'Teacher (Viewer)' : 'Student') %>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <% if (roleStr === 'student' && rollStr) { %>
-                                            <span class="um-roll-tag"><%= rollStr %></span>
-                                        <% } else if (roleStr === 'student') { %>
-                                            <span style="color: #94A3B8; font-size: 0.8rem;">Not assigned</span>
-                                        <% } else { %>
-                                            <span style="color: #94A3B8; font-size: 0.8rem;">&mdash;</span>
-                                        <% } %>
-                                    </td>
-                                    <td id="email-cell-<%= u._id %>" style="text-align: center;">
-                                        <% if (emailStr) { %>
-                                            <button type="button" class="btn-contact-status is-set" onclick="openEditEmailModal('<%= u._id %>', '<%= emailStr.replace(/'/g, "\\'") %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')" title="<%= emailStr %> (Click to edit email)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #BBF7D0; background: #F0FDF4; color: #15803D; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                                    <polyline points="22,6 12,13 2,6"></polyline>
-                                                </svg>
-                                                <span>&#10003;</span>
-                                            </button>
-                                        <% } else { %>
-                                            <button type="button" class="btn-contact-status is-missing" onclick="openEditEmailModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')" title="No email set (Click to add email)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                                    <polyline points="22,6 12,13 2,6"></polyline>
-                                                </svg>
-                                                <span>&#10005;</span>
-                                            </button>
-                                        <% } %>
-                                    </td>
-                                    <td id="phone-cell-<%= u._id %>" style="text-align: center;">
-                                        <% if (parentPhoneStr) { %>
-                                            <button type="button" class="btn-contact-status is-set" onclick="openEditPhoneModal('<%= u._id %>', '<%= parentPhoneStr %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')" title="<%= parentPhoneStr %> (Click to edit phone)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #BBF7D0; background: #F0FDF4; color: #15803D; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                                                </svg>
-                                                <span>&#10003;</span>
-                                            </button>
-                                        <% } else { %>
-                                            <button type="button" class="btn-contact-status is-missing" onclick="openEditPhoneModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')" title="No parent phone set (Click to add phone)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                                                </svg>
-                                                <span>&#10005;</span>
-                                            </button>
-                                        <% } %>
-                                    </td>
-                                    <td>
-                                        <div class="um-actions-cell">
-                                            <% if (u.role === 'student') { %>
-                                            <!-- Send All Test Results on WhatsApp -->
-                                            <button type="button"
-                                                    id="btn-send-results-<%= u._id %>"
-                                                    class="btn-act"
-                                                    style="background: #ECFDF5; color: #065F46; border-color: #A7F3D0;"
-                                                    title="Send all evaluated test results of this student on WhatsApp"
-                                                    onclick="sendAllResultsWhatsApp('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')">
-                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <line x1="22" y1="2" x2="11" y2="13"></line>
-                                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                                                </svg>
-                                                Send Results
-                                            </button>
-                                            <% } %>
-
-                                            <!-- Edit Name Icon Button -->
-                                            <button type="button"
-                                                    class="btn-act btn-act-edit"
-                                                    title="Edit user display name"
-                                                    aria-label="Edit user display name"
-                                                    style="padding: 5px 7px;"
-                                                    onclick="openEditNameModal('<%= u._id %>', '<%= nameStr.replace(/'/g, "\\'") %>', '<%= userStr.replace(/'/g, "\\'") %>')">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                                </svg>
-                                            </button>
-
-                                            <!-- Reset Password Button -->
-                                            <button type="button"
-                                                    class="btn-act btn-act-pw"
-                                                    title="Reset password for this user"
-                                                    aria-label="Reset password"
-                                                    style="padding: 5px 7px;"
-                                                    onclick="openResetPasswordModal('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M21 2l-2 2m-1.5 1.5L14 9M3 13a6 6 0 1 0 12 0 6 6 0 0 0-12 0z"></path>
-                                                    <circle cx="9" cy="13" r="1"></circle>
-                                                </svg>
-                                            </button>
-
-                                            <!-- Delete Button (Admin only, safety guarded) -->
-                                            <% if (!isSelf) { %>
-                                                <button type="button"
-                                                        class="btn-act btn-act-del"
-                                                        title="Delete account"
-                                                        onclick="confirmDeleteUser('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>')">
-                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                    </svg>
-                                                    Delete
-                                                </button>
-                                            <% } %>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <% }) %>
+                <% } %>
+                    <% if (typeof message !=='undefined' && message) { %>
+                        <div class="alert-banner alert-success" role="status">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span>
+                                <%= message %>
+                            </span>
+                        </div>
                         <% } %>
-                    </tbody>
-                </table>
-            </div>
 
-            <!-- Empty Search State -->
-            <div id="umEmptySearchState" style="display: none;" class="um-empty-state">
-                <div class="um-empty-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </div>
-                <h3 style="margin: 0 0 4px 0; font-size: 1.05rem; font-weight: 700; color: #0F172A;">No matching users found</h3>
-                <p style="margin: 0; font-size: 0.85rem; color: #64748B;">Try adjusting your search query or role filter.</p>
-            </div>
+                            <% const totalCount=users ? users.length : 0; const studentCount=users ? users.filter(u=>
+                                u.role === 'student').length : 0;
+                                const teacherCount = users ? users.filter(u => u.role === 'teacher').length : 0;
+                                const adminCount = users ? users.filter(u => u.role === 'admin').length : 0;
+                                %>
+
+                                <!-- Metric Stats Cards Strip -->
+                                <section class="um-stats-grid">
+                                    <div class="um-stat-card">
+                                        <div class="um-stat-icon total">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="9" cy="7" r="4"></circle>
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div class="um-stat-label">Total Accounts</div>
+                                            <div class="um-stat-value" id="statTotalUsers">
+                                                <%= totalCount %>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="um-stat-card">
+                                        <div class="um-stat-icon student">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                                                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div class="um-stat-label">Students</div>
+                                            <div class="um-stat-value" id="statStudentUsers">
+                                                <%= studentCount %>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="um-stat-card">
+                                        <div class="um-stat-icon teacher">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div class="um-stat-label">Teachers (Viewers)</div>
+                                            <div class="um-stat-value" id="statTeacherUsers">
+                                                <%= teacherCount %>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="um-stat-card">
+                                        <div class="um-stat-icon admin">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <div class="um-stat-label">Admins</div>
+                                            <div class="um-stat-value" id="statAdminUsers">
+                                                <%= adminCount %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <!-- Filter & Search Bar -->
+                                <div class="um-filter-bar">
+                                    <div class="um-role-pills">
+                                        <button type="button" class="um-pill-btn active"
+                                            onclick="setRoleFilter('all', this)">
+                                            All (<span id="pillCountAll">
+                                                <%= totalCount %>
+                                            </span>)
+                                        </button>
+                                        <button type="button" class="um-pill-btn"
+                                            onclick="setRoleFilter('student', this)">
+                                            Students (<span id="pillCountStudent">
+                                                <%= studentCount %>
+                                            </span>)
+                                        </button>
+                                        <button type="button" class="um-pill-btn"
+                                            onclick="setRoleFilter('teacher', this)">
+                                            Teachers (<span id="pillCountTeacher">
+                                                <%= teacherCount %>
+                                            </span>)
+                                        </button>
+                                        <button type="button" class="um-pill-btn"
+                                            onclick="setRoleFilter('admin', this)">
+                                            Admins (<span id="pillCountAdmin">
+                                                <%= adminCount %>
+                                            </span>)
+                                        </button>
+                                    </div>
+
+                                    <div class="um-search-wrap">
+                                        <span class="um-search-icon" aria-hidden="true">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <circle cx="11" cy="11" r="8"></circle>
+                                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                            </svg>
+                                        </span>
+                                        <input type="search" id="umUserSearch"
+                                            placeholder="Search by name, roll, or username..."
+                                            oninput="filterUsersTable()">
+                                    </div>
+                                </div>
+
+                                <!-- Users Table Card -->
+                                <div class="um-table-card">
+                                    <div class="um-table-responsive">
+                                        <table class="um-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>User Account</th>
+                                                    <th>Role</th>
+                                                    <th>Roll Number</th>
+                                                    <th style="text-align: center; width: 72px;">Email</th>
+                                                    <th style="text-align: center; width: 72px;">Phone</th>
+                                                    <th style="text-align: right;">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="umUsersTbody">
+                                                <% if (users && users.length> 0) { %>
+                                                    <% users.forEach(u=> { %>
+                                                        <% const isSelf=currentUser &&
+                                                            String(currentUser._id)===String(u._id); const
+                                                            roleStr=(u.role || 'student' ).toLowerCase(); const
+                                                            nameStr=(u.fullName || '' ).trim(); const
+                                                            rollStr=(u.rollnumber || '' ).trim(); const
+                                                            userStr=(u.username || '' ).trim(); const emailStr=(u.email
+                                                            || '' ).trim(); const parentPhoneStr=(u.parentPhone || ''
+                                                            ).trim(); const searchContent=`${userStr} ${nameStr}
+                                                            ${rollStr} ${roleStr} ${emailStr}
+                                                            ${parentPhoneStr}`.toLowerCase(); const initials=(nameStr ||
+                                                            userStr) .split(/\s+/) .filter(Boolean) .slice(0, 2)
+                                                            .map(w=> w[0])
+                                                            .join('')
+                                                            .toUpperCase() || 'U';
+                                                            %>
+                                                            <tr class="user-row" data-role="<%= roleStr %>"
+                                                                data-search="<%= searchContent %>"
+                                                                id="row-<%= u._id %>">
+                                                                <td>
+                                                                    <div class="um-user-cell">
+                                                                        <div class="um-user-avatar <%= roleStr %>">
+                                                                            <%= initials %>
+                                                                        </div>
+                                                                        <div>
+                                                                            <div class="um-user-name">
+                                                                                <% if (roleStr==='student' && (rollStr
+                                                                                    || userStr)) { %>
+                                                                                    <a href="/student?roll=<%= encodeURIComponent(rollStr || userStr) %>"
+                                                                                        class="user-fullname-display user-student-link"
+                                                                                        title="Open <%= nameStr || userStr %>'s Student Dashboard">
+                                                                                        <%= nameStr || userStr %>
+                                                                                    </a>
+                                                                                    <% } else { %>
+                                                                                        <span
+                                                                                            class="user-fullname-display">
+                                                                                            <%= nameStr || userStr %>
+                                                                                        </span>
+                                                                                        <% } %>
+                                                                                            <% if (isSelf) { %>
+                                                                                                <span
+                                                                                                    class="um-badge-you">You</span>
+                                                                                                <% } %>
+                                                                            </div>
+                                                                            <div class="um-user-handle">@<%= userStr %>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <span class="um-role-badge <%= roleStr %>">
+                                                                        <span class="um-role-dot"></span>
+                                                                        <%= roleStr==='admin' ? 'Admin' :
+                                                                            (roleStr==='teacher' ? 'Teacher (Viewer)'
+                                                                            : 'Student' ) %>
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <% if (roleStr==='student' && rollStr) { %>
+                                                                        <span class="um-roll-tag">
+                                                                            <%= rollStr %>
+                                                                        </span>
+                                                                        <% } else if (roleStr==='student' ) { %>
+                                                                            <span
+                                                                                style="color: #94A3B8; font-size: 0.8rem;">Not
+                                                                                assigned</span>
+                                                                            <% } else { %>
+                                                                                <span
+                                                                                    style="color: #94A3B8; font-size: 0.8rem;">&mdash;</span>
+                                                                                <% } %>
+                                                                </td>
+                                                                <td id="email-cell-<%= u._id %>"
+                                                                    style="text-align: center;">
+                                                                    <% if (emailStr) { %>
+                                                                        <button type="button"
+                                                                            class="btn-contact-status is-set"
+                                                                            onclick="openEditEmailModal('<%= u._id %>', '<%= emailStr.replace(/'/g, "
+                                                                            \\'") %>', '<%= userStr.replace(/'/g, "\\'"
+                                                                                ) %>', '<%= nameStr.replace(/'/g, "\\'"
+                                                                                    ) %>')" title="<%= emailStr %>
+                                                                                        (Click to edit email)"
+                                                                                        style="display: inline-flex;
+                                                                                        align-items: center; gap: 4px;
+                                                                                        padding: 4px 8px; border-radius:
+                                                                                        6px; border: 1px solid #BBF7D0;
+                                                                                        background: #F0FDF4; color:
+                                                                                        #15803D; font-size: 0.78rem;
+                                                                                        font-weight: 700; cursor:
+                                                                                        pointer;">
+                                                                                        <svg width="13" height="13"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            fill="none"
+                                                                                            stroke="currentColor"
+                                                                                            stroke-width="2"
+                                                                                            stroke-linecap="round"
+                                                                                            stroke-linejoin="round"
+                                                                                            aria-hidden="true">
+                                                                                            <path
+                                                                                                d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                                                                            </path>
+                                                                                            <polyline
+                                                                                                points="22,6 12,13 2,6">
+                                                                                            </polyline>
+                                                                                        </svg>
+                                                                                        <span>&#10003;</span>
+                                                                        </button>
+                                                                        <% } else { %>
+                                                                            <button type="button"
+                                                                                class="btn-contact-status is-missing"
+                                                                                onclick="openEditEmailModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "
+                                                                                \\'") %>', '<%=
+                                                                                    nameStr.replace(/'/g, "\\'" ) %>')"
+                                                                                    title="No email set (Click to add
+                                                                                    email)" style="display: inline-flex;
+                                                                                    align-items: center; gap: 4px;
+                                                                                    padding: 4px 8px; border-radius:
+                                                                                    6px; border: 1px solid #FECACA;
+                                                                                    background: #FEF2F2; color: #DC2626;
+                                                                                    font-size: 0.78rem; font-weight:
+                                                                                    700; cursor: pointer;">
+                                                                                    <svg width="13" height="13"
+                                                                                        viewBox="0 0 24 24" fill="none"
+                                                                                        stroke="currentColor"
+                                                                                        stroke-width="2"
+                                                                                        stroke-linecap="round"
+                                                                                        stroke-linejoin="round"
+                                                                                        aria-hidden="true">
+                                                                                        <path
+                                                                                            d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                                                                        </path>
+                                                                                        <polyline
+                                                                                            points="22,6 12,13 2,6">
+                                                                                        </polyline>
+                                                                                    </svg>
+                                                                                    <span>&#10005;</span>
+                                                                            </button>
+                                                                            <% } %>
+                                                                </td>
+                                                                <td id="phone-cell-<%= u._id %>"
+                                                                    style="text-align: center;">
+                                                                    <% if (parentPhoneStr) { %>
+                                                                        <button type="button"
+                                                                            class="btn-contact-status is-set"
+                                                                            onclick="openEditPhoneModal('<%= u._id %>', '<%= parentPhoneStr %>', '<%= userStr.replace(/'/g, "
+                                                                            \\'") %>', '<%= nameStr.replace(/'/g, "\\'"
+                                                                                ) %>')" title="<%= parentPhoneStr %>
+                                                                                    (Click to edit phone)"
+                                                                                    style="display: inline-flex;
+                                                                                    align-items: center; gap: 4px;
+                                                                                    padding: 4px 8px; border-radius:
+                                                                                    6px; border: 1px solid #BBF7D0;
+                                                                                    background: #F0FDF4; color: #15803D;
+                                                                                    font-size: 0.78rem; font-weight:
+                                                                                    700; cursor: pointer;">
+                                                                                    <svg width="13" height="13"
+                                                                                        viewBox="0 0 24 24" fill="none"
+                                                                                        stroke="currentColor"
+                                                                                        stroke-width="2"
+                                                                                        stroke-linecap="round"
+                                                                                        stroke-linejoin="round"
+                                                                                        aria-hidden="true">
+                                                                                        <path
+                                                                                            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                                                                                        </path>
+                                                                                    </svg>
+                                                                                    <span>&#10003;</span>
+                                                                        </button>
+                                                                        <% } else { %>
+                                                                            <button type="button"
+                                                                                class="btn-contact-status is-missing"
+                                                                                onclick="openEditPhoneModal('<%= u._id %>', '', '<%= userStr.replace(/'/g, "
+                                                                                \\'") %>', '<%=
+                                                                                    nameStr.replace(/'/g, "\\'" ) %>')"
+                                                                                    title="No parent phone set (Click to
+                                                                                    add phone)" style="display:
+                                                                                    inline-flex; align-items: center;
+                                                                                    gap: 4px; padding: 4px 8px;
+                                                                                    border-radius: 6px; border: 1px
+                                                                                    solid #FECACA; background: #FEF2F2;
+                                                                                    color: #DC2626; font-size: 0.78rem;
+                                                                                    font-weight: 700; cursor: pointer;">
+                                                                                    <svg width="13" height="13"
+                                                                                        viewBox="0 0 24 24" fill="none"
+                                                                                        stroke="currentColor"
+                                                                                        stroke-width="2"
+                                                                                        stroke-linecap="round"
+                                                                                        stroke-linejoin="round"
+                                                                                        aria-hidden="true">
+                                                                                        <path
+                                                                                            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                                                                                        </path>
+                                                                                    </svg>
+                                                                                    <span>&#10005;</span>
+                                                                            </button>
+                                                                            <% } %>
+                                                                </td>
+                                                                <td>
+                                                                    <div class="um-actions-cell">
+                                                                        <% if (u.role==='student' ) { %>
+                                                                            <!-- Send All Test Results on WhatsApp -->
+                                                                            <button type="button"
+                                                                                id="btn-send-results-<%= u._id %>"
+                                                                                class="btn-act"
+                                                                                style="background: #ECFDF5; color: #065F46; border-color: #A7F3D0;"
+                                                                                title="Send all evaluated test results of this student on WhatsApp"
+                                                                                onclick="sendAllResultsWhatsApp('<%= u._id %>', '<%= userStr.replace(/'/g, "
+                                                                                \\'") %>', '<%=
+                                                                                    nameStr.replace(/'/g, "\\'" ) %>')">
+                                                                                    <svg width="12" height="12"
+                                                                                        viewBox="0 0 24 24" fill="none"
+                                                                                        stroke="currentColor"
+                                                                                        stroke-width="2"
+                                                                                        stroke-linecap="round"
+                                                                                        stroke-linejoin="round">
+                                                                                        <line x1="22" y1="2" x2="11"
+                                                                                            y2="13"></line>
+                                                                                        <polygon
+                                                                                            points="22 2 15 22 11 13 2 9 22 2">
+                                                                                        </polygon>
+                                                                                    </svg>
+                                                                                    Send Results
+                                                                            </button>
+                                                                            <% } %>
+
+                                                                                <!-- Edit Name Icon Button -->
+                                                                                <button type="button"
+                                                                                    class="btn-act btn-act-edit"
+                                                                                    title="Edit user display name"
+                                                                                    aria-label="Edit user display name"
+                                                                                    style="padding: 5px 7px;"
+                                                                                    onclick="openEditNameModal('<%= u._id %>', '<%= nameStr.replace(/'/g, "
+                                                                                    \\'") %>', '<%=
+                                                                                        userStr.replace(/'/g, "\\'" ) %>
+                                                                                        ')">
+                                                                                        <svg width="13" height="13"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            fill="none"
+                                                                                            stroke="currentColor"
+                                                                                            stroke-width="2"
+                                                                                            stroke-linecap="round"
+                                                                                            stroke-linejoin="round">
+                                                                                            <path
+                                                                                                d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7">
+                                                                                            </path>
+                                                                                            <path
+                                                                                                d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z">
+                                                                                            </path>
+                                                                                        </svg>
+                                                                                </button>
+
+                                                                                <!-- Reset Password Button -->
+                                                                                <button type="button"
+                                                                                    class="btn-act btn-act-pw"
+                                                                                    title="Reset password for this user"
+                                                                                    aria-label="Reset password"
+                                                                                    style="padding: 5px 7px;"
+                                                                                    onclick="openResetPasswordModal('<%= u._id %>', '<%= userStr.replace(/'/g, "
+                                                                                    \\'") %>', '<%=
+                                                                                        nameStr.replace(/'/g, "\\'" ) %>
+                                                                                        ')">
+                                                                                        <svg width="13" height="13"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            fill="none"
+                                                                                            stroke="currentColor"
+                                                                                            stroke-width="2"
+                                                                                            stroke-linecap="round"
+                                                                                            stroke-linejoin="round">
+                                                                                            <path
+                                                                                                d="M21 2l-2 2m-1.5 1.5L14 9M3 13a6 6 0 1 0 12 0 6 6 0 0 0-12 0z">
+                                                                                            </path>
+                                                                                            <circle cx="9" cy="13"
+                                                                                                r="1"></circle>
+                                                                                        </svg>
+                                                                                </button>
+
+                                                                                <!-- Delete Button (Admin only, safety guarded) -->
+                                                                                <% if (!isSelf) { %>
+                                                                                    <button type="button"
+                                                                                        class="btn-act btn-act-del"
+                                                                                        title="Delete account"
+                                                                                        onclick="confirmDeleteUser('<%= u._id %>', '<%= userStr.replace(/'/g, "
+                                                                                        \\'") %>')">
+                                                                                        <svg width="12" height="12"
+                                                                                            viewBox="0 0 24 24"
+                                                                                            fill="none"
+                                                                                            stroke="currentColor"
+                                                                                            stroke-width="2"
+                                                                                            stroke-linecap="round"
+                                                                                            stroke-linejoin="round">
+                                                                                            <polyline
+                                                                                                points="3 6 5 6 21 6">
+                                                                                            </polyline>
+                                                                                            <path
+                                                                                                d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                                                                            </path>
+                                                                                        </svg>
+                                                                                        Delete
+                                                                                    </button>
+                                                                                    <% } %>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                            <% }) %>
+                                                                <% } %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Empty Search State -->
+                                    <div id="umEmptySearchState" style="display: none;" class="um-empty-state">
+                                        <div class="um-empty-icon">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round">
+                                                <circle cx="11" cy="11" r="8"></circle>
+                                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                            </svg>
+                                        </div>
+                                        <h3
+                                            style="margin: 0 0 4px 0; font-size: 1.05rem; font-weight: 700; color: #0F172A;">
+                                            No matching users found</h3>
+                                        <p style="margin: 0; font-size: 0.85rem; color: #64748B;">Try adjusting your
+                                            search query or role filter.</p>
+                                    </div>
+                                </div>
         </div>
-    </div>
 
-    <!-- ============================================================ -->
-    <!-- 1. CREATE NEW USER MODAL                                      -->
-    <!-- ============================================================ -->
-    <dialog id="createUserModal" class="um-modal" aria-labelledby="modalCreateTitle">
-        <div class="um-modal-header">
-            <div class="um-modal-header-left">
-                <div class="um-modal-icon" style="background: #EFF6FF; color: #2563EB;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                </div>
-                <h3 id="modalCreateTitle" class="um-modal-title">Create New Account</h3>
-            </div>
-            <button type="button" class="um-modal-close-btn" onclick="closeCreateUserModal()">&times;</button>
-        </div>
-
-        <form action="/users" method="POST" id="createUserForm">
-            <div class="um-modal-body">
-                <!-- Role Picker -->
-                <div class="um-form-group">
-                    <label>Account Role *</label>
-                    <div class="um-role-picker">
-                        <label class="um-role-label">
-                            <input type="radio" name="role" value="student" checked onchange="toggleModalRollField()">
-                            <span>Student</span>
-                        </label>
-                        <label class="um-role-label">
-                            <input type="radio" name="role" value="teacher" onchange="toggleModalRollField()">
-                            <span>Teacher</span>
-                        </label>
-                        <label class="um-role-label">
-                            <input type="radio" name="role" value="admin" onchange="toggleModalRollField()">
-                            <span>Admin</span>
-                        </label>
+        <!-- ============================================================ -->
+        <!-- 1. CREATE NEW USER MODAL                                      -->
+        <!-- ============================================================ -->
+        <dialog id="createUserModal" class="um-modal" aria-labelledby="modalCreateTitle">
+            <div class="um-modal-header">
+                <div class="um-modal-header-left">
+                    <div class="um-modal-icon" style="background: #EFF6FF; color: #2563EB;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
                     </div>
+                    <h3 id="modalCreateTitle" class="um-modal-title">Create New Account</h3>
                 </div>
-
-                <div class="um-form-group">
-                    <label for="newFullName">Full Name *</label>
-                    <input type="text" id="newFullName" name="fullName" class="um-input" placeholder="e.g. Aarav Sharma" required autocomplete="name">
-                </div>
-
-                <div class="um-form-group" id="modalRollNumberGroup">
-                    <label for="newRollnumber">Student Roll Number <span style="color: #DC2626;">*</span></label>
-                    <input type="text" id="newRollnumber" name="rollnumber" class="um-input" placeholder="e.g. 01234567" required autocorrect="off" autocapitalize="none">
-                    <span class="um-input-desc">Must match the roll number marked on student OMR sheets to view test results.</span>
-                </div>
-
-                <div class="um-form-group">
-                    <label for="newUsername">Login Username <span style="color: #DC2626;">*</span></label>
-                    <input type="text" id="newUsername" name="username" class="um-input" placeholder="e.g. 01234567 or aarav.sharma" required autocorrect="off" autocapitalize="none">
-                    <span class="um-input-desc">2-40 characters: lowercase letters, numbers, dots, hyphens.</span>
-                </div>
-
-                <div class="um-form-group">
-                    <label for="newEmail">Email Address (for Password Reset OTP)</label>
-                    <input type="email" id="newEmail" name="email" class="um-input" placeholder="e.g. student@gmail.com" autocomplete="email">
-                    <span class="um-input-desc">Used to send password reset OTPs via Brevo Mail.</span>
-                </div>
-
-                <div class="um-form-group">
-                    <label for="newParentPhone">Parent WhatsApp Phone (10 digits without +91)</label>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 7px 11px;">+91</span>
-                        <input type="tel" id="newParentPhone" name="parentPhone" class="um-input" placeholder="e.g. 9876543210" maxlength="10" pattern="[0-9]{10}" autocomplete="tel" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10);" style="font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 600;">
-                    </div>
-                    <span class="um-input-desc">Enter strictly 10 digits without country code. Used to send official test results on WhatsApp.</span>
-                </div>
-
-                <div class="um-form-group">
-                    <label for="newPassword">Initial Password <span style="color: #DC2626;">*</span></label>
-                    <div class="um-pw-wrap">
-                        <input type="password" id="newPassword" name="password" class="um-input" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
-                        <button type="button" class="btn-toggle-view" onclick="togglePasswordVisibility('newPassword', this)">Show</button>
-                        <button type="button" class="btn-gen-pw" onclick="generateRandomPassword('newPassword')">Generate</button>
-                    </div>
-                </div>
+                <button type="button" class="um-modal-close-btn" onclick="closeCreateUserModal()">&times;</button>
             </div>
 
-            <div class="um-modal-footer">
-                <button type="button" class="btn-um-secondary" onclick="closeCreateUserModal()">Cancel</button>
-                <button type="submit" class="btn-um-primary">Create User Account</button>
-            </div>
-        </form>
-    </dialog>
-
-    <!-- ============================================================ -->
-    <!-- 2. BULK UPLOAD MODAL                                          -->
-    <!-- ============================================================ -->
-    <dialog id="bulkUploadModal" class="um-modal um-modal-wide" aria-labelledby="modalBulkTitle">
-        <div class="um-modal-header">
-            <div class="um-modal-header-left">
-                <div class="um-modal-icon" style="background: #ECFDF5; color: #059669;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                </div>
-                <h3 id="modalBulkTitle" class="um-modal-title">Bulk Student Account Import</h3>
-            </div>
-            <button type="button" class="um-modal-close-btn" onclick="closeBulkUploadModal()">&times;</button>
-        </div>
-
-        <div class="um-modal-body">
-            <div class="bulk-rule-alert">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-                    <div>
-                        <strong>Bulk Import Format &amp; Rules:</strong><br>
-                        &bull; Columns: <strong>Roll Number</strong>, <strong>Name</strong>, <strong>Father's Name</strong>, <strong>Mother's Name</strong>.<br>
-                        &bull; Automatic password formula: first 3 letters of (Name + Father + Mother) (e.g. Aarav + Rajesh + Sunita &rarr; <span class="bulk-rule-code">aarrajsun</span>).<br>
-                        &bull; Existing roll numbers are safely skipped.
-                    </div>
-                    <a href="/users/bulk-template" class="btn-um-secondary" style="font-size: 0.78rem; padding: 5px 12px; background: #FFFFFF;">
-                        Download CSV Template
-                    </a>
-                </div>
-            </div>
-
-            <form id="modalBulkForm" enctype="multipart/form-data">
-                <div class="bulk-input-columns">
-                    <div>
-                        <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
-                            Option A: Upload Spreadsheet (.xlsx or .csv)
-                        </label>
-                        <div class="um-dropzone" id="bulkModalDropzone">
-                            <input type="file" id="bulkModalFileInput" name="studentFile" accept=".xlsx,.csv,.tsv,.txt" style="display: none;">
-                            <div style="font-weight: 600; font-size: 0.88rem; color: #0F172A; margin-bottom: 4px;" id="dropzoneText">
-                                Drop .xlsx or .csv file here, or click to browse
-                            </div>
-                            <div style="font-size: 0.76rem; color: #64748B; margin-bottom: 10px;">Max 5 MB &middot; Excel or CSV</div>
-                            <button type="button" class="btn-um-secondary" style="font-size: 0.8rem; padding: 4px 12px;" onclick="document.getElementById('bulkModalFileInput').click()">
-                                Choose File
-                            </button>
+            <form action="/users" method="POST" id="createUserForm">
+                <div class="um-modal-body">
+                    <!-- Role Picker -->
+                    <div class="um-form-group">
+                        <label>Account Role *</label>
+                        <div class="um-role-picker">
+                            <label class="um-role-label">
+                                <input type="radio" name="role" value="student" checked
+                                    onchange="toggleModalRollField()">
+                                <span>Student</span>
+                            </label>
+                            <label class="um-role-label">
+                                <input type="radio" name="role" value="teacher" onchange="toggleModalRollField()">
+                                <span>Teacher</span>
+                            </label>
+                            <label class="um-role-label">
+                                <input type="radio" name="role" value="admin" onchange="toggleModalRollField()">
+                                <span>Admin</span>
+                            </label>
                         </div>
                     </div>
 
-                    <div>
-                        <label for="bulkModalPasteArea" style="display: block; font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
-                            Option B: Or Paste Rows directly
-                        </label>
-                        <textarea id="bulkModalPasteArea" class="um-textarea" placeholder="roll_number,name,fathers_name,mothers_name&#10;01234567,Aarav Sharma,Rajesh Sharma,Sunita Sharma&#10;01234568,Priya Verma,Vikram Verma,Meena Verma" spellcheck="false"></textarea>
+                    <div class="um-form-group">
+                        <label for="newFullName">Full Name *</label>
+                        <input type="text" id="newFullName" name="fullName" class="um-input"
+                            placeholder="e.g. Aarav Sharma" required autocomplete="name">
+                    </div>
+
+                    <div class="um-form-group" id="modalRollNumberGroup">
+                        <label for="newRollnumber">Student Roll Number <span style="color: #DC2626;">*</span></label>
+                        <input type="text" id="newRollnumber" name="rollnumber" class="um-input"
+                            placeholder="e.g. 01234567" required autocorrect="off" autocapitalize="none">
+                        <span class="um-input-desc">Must match the roll number marked on student OMR sheets to view test
+                            results.</span>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label for="newUsername">Login Username <span style="color: #DC2626;">*</span></label>
+                        <input type="text" id="newUsername" name="username" class="um-input"
+                            placeholder="e.g. 01234567 or aarav.sharma" required autocorrect="off"
+                            autocapitalize="none">
+                        <span class="um-input-desc">2-40 characters: lowercase letters, numbers, dots, hyphens.</span>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label for="newEmail">Email Address (for Password Reset OTP)</label>
+                        <input type="email" id="newEmail" name="email" class="um-input"
+                            placeholder="e.g. student@gmail.com" autocomplete="email">
+                        <span class="um-input-desc">Used to send password reset OTPs via Brevo Mail.</span>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label for="newParentPhone">Parent WhatsApp Phone (10 digits without +91)</label>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span
+                                style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 7px 11px;">+91</span>
+                            <input type="tel" id="newParentPhone" name="parentPhone" class="um-input"
+                                placeholder="e.g. 9876543210" maxlength="10" pattern="[0-9]{10}" autocomplete="tel"
+                                oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10);"
+                                style="font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 600;">
+                        </div>
+                        <span class="um-input-desc">Enter strictly 10 digits without country code. Used to send official
+                            test results on WhatsApp.</span>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label for="newPassword">Initial Password <span style="color: #DC2626;">*</span></label>
+                        <div class="um-pw-wrap">
+                            <input type="password" id="newPassword" name="password" class="um-input"
+                                placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+                            <button type="button" class="btn-toggle-view"
+                                onclick="togglePasswordVisibility('newPassword', this)">Show</button>
+                            <button type="button" class="btn-gen-pw"
+                                onclick="generateRandomPassword('newPassword')">Generate</button>
+                        </div>
                     </div>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btnPreviewBulk" class="btn-um-primary" onclick="runBulkParsePreview()">
-                        Preview &amp; Validate Rows
-                    </button>
-                    <button type="button" class="btn-um-secondary" onclick="clearBulkModalInputs()">
-                        Clear
-                    </button>
-                    <span id="bulkStatusMsg" style="font-size: 0.82rem; color: #64748B;"></span>
+                <div class="um-modal-footer">
+                    <button type="button" class="btn-um-secondary" onclick="closeCreateUserModal()">Cancel</button>
+                    <button type="submit" class="btn-um-primary">Create User Account</button>
                 </div>
             </form>
+        </dialog>
 
-            <div id="bulkErrorBanner" class="alert-banner alert-error" style="display: none; margin-top: 1rem;"></div>
-            <div id="bulkSuccessBanner" class="alert-banner alert-success" style="display: none; margin-top: 1rem;"></div>
-
-            <!-- Preview Section -->
-            <div id="bulkPreviewCard" style="display: none; margin-top: 1.25rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                    <div style="font-weight: 700; font-size: 0.9rem; color: #0F172A; display: flex; align-items: center; gap: 8px;">
-                        <span>Validated Rows:</span>
-                        <span class="um-role-badge student" id="badgeReadyRows">0 Ready</span>
-                        <span class="um-role-badge admin" id="badgeSkipRows" style="display: none;">0 Skipped</span>
-                        <span class="um-role-badge" style="background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; display: none;" id="badgeInvalidRows">0 Invalid</span>
+        <!-- ============================================================ -->
+        <!-- 2. BULK UPLOAD MODAL                                          -->
+        <!-- ============================================================ -->
+        <dialog id="bulkUploadModal" class="um-modal um-modal-wide" aria-labelledby="modalBulkTitle">
+            <div class="um-modal-header">
+                <div class="um-modal-header-left">
+                    <div class="um-modal-icon" style="background: #ECFDF5; color: #059669;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
                     </div>
-                    <button type="button" class="btn-um-secondary" style="font-size: 0.78rem; padding: 4px 10px;" id="btnToggleBulkPw" onclick="toggleBulkPasswordVisibility()">
-                        Show Passwords
+                    <h3 id="modalBulkTitle" class="um-modal-title">Bulk Student Account Import</h3>
+                </div>
+                <button type="button" class="um-modal-close-btn" onclick="closeBulkUploadModal()">&times;</button>
+            </div>
+
+            <div class="um-modal-body">
+                <div class="bulk-rule-alert">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                        <div>
+                            <strong>Bulk Import Format &amp; Rules:</strong><br>
+                            &bull; Columns: <strong>Roll Number</strong>, <strong>Name</strong>, <strong>Father's
+                                Name</strong>, <strong>Mother's Name</strong>.<br>
+                            &bull; Automatic password formula: first 3 letters of (Name + Father + Mother) (e.g. Aarav +
+                            Rajesh + Sunita &rarr; <span class="bulk-rule-code">aarrajsun</span>).<br>
+                            &bull; Existing roll numbers are safely skipped.
+                        </div>
+                        <a href="/users/bulk-template" class="btn-um-secondary"
+                            style="font-size: 0.78rem; padding: 5px 12px; background: #FFFFFF;">
+                            Download CSV Template
+                        </a>
+                    </div>
+                </div>
+
+                <form id="modalBulkForm" enctype="multipart/form-data">
+                    <div class="bulk-input-columns">
+                        <div>
+                            <label
+                                style="display: block; font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
+                                Option A: Upload Spreadsheet (.xlsx or .csv)
+                            </label>
+                            <div class="um-dropzone" id="bulkModalDropzone">
+                                <input type="file" id="bulkModalFileInput" name="studentFile"
+                                    accept=".xlsx,.csv,.tsv,.txt" style="display: none;">
+                                <div style="font-weight: 600; font-size: 0.88rem; color: #0F172A; margin-bottom: 4px;"
+                                    id="dropzoneText">
+                                    Drop .xlsx or .csv file here, or click to browse
+                                </div>
+                                <div style="font-size: 0.76rem; color: #64748B; margin-bottom: 10px;">Max 5 MB &middot;
+                                    Excel or CSV</div>
+                                <button type="button" class="btn-um-secondary"
+                                    style="font-size: 0.8rem; padding: 4px 12px;"
+                                    onclick="document.getElementById('bulkModalFileInput').click()">
+                                    Choose File
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="bulkModalPasteArea"
+                                style="display: block; font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 6px;">
+                                Option B: Or Paste Rows directly
+                            </label>
+                            <textarea id="bulkModalPasteArea" class="um-textarea"
+                                placeholder="roll_number,name,fathers_name,mothers_name&#10;01234567,Aarav Sharma,Rajesh Sharma,Sunita Sharma&#10;01234568,Priya Verma,Vikram Verma,Meena Verma"
+                                spellcheck="false"></textarea>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="btnPreviewBulk" class="btn-um-primary"
+                            onclick="runBulkParsePreview()">
+                            Preview &amp; Validate Rows
+                        </button>
+                        <button type="button" class="btn-um-secondary" onclick="clearBulkModalInputs()">
+                            Clear
+                        </button>
+                        <span id="bulkStatusMsg" style="font-size: 0.82rem; color: #64748B;"></span>
+                    </div>
+                </form>
+
+                <div id="bulkErrorBanner" class="alert-banner alert-error" style="display: none; margin-top: 1rem;">
+                </div>
+                <div id="bulkSuccessBanner" class="alert-banner alert-success" style="display: none; margin-top: 1rem;">
+                </div>
+
+                <!-- Preview Section -->
+                <div id="bulkPreviewCard" style="display: none; margin-top: 1.25rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                        <div
+                            style="font-weight: 700; font-size: 0.9rem; color: #0F172A; display: flex; align-items: center; gap: 8px;">
+                            <span>Validated Rows:</span>
+                            <span class="um-role-badge student" id="badgeReadyRows">0 Ready</span>
+                            <span class="um-role-badge admin" id="badgeSkipRows" style="display: none;">0 Skipped</span>
+                            <span class="um-role-badge"
+                                style="background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; display: none;"
+                                id="badgeInvalidRows">0 Invalid</span>
+                        </div>
+                        <button type="button" class="btn-um-secondary" style="font-size: 0.78rem; padding: 4px 10px;"
+                            id="btnToggleBulkPw" onclick="toggleBulkPasswordVisibility()">
+                            Show Passwords
+                        </button>
+                    </div>
+
+                    <div class="preview-table-wrap">
+                        <table class="um-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Roll Number</th>
+                                    <th>Student Name</th>
+                                    <th>Generated Password</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bulkPreviewTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="um-modal-footer">
+                <button type="button" class="btn-um-secondary" onclick="closeBulkUploadModal()">Cancel</button>
+                <button type="button" class="btn-um-primary" id="btnConfirmBulkImport"
+                    onclick="submitConfirmedBulkImport()" disabled>
+                    Import Valid Students
+                </button>
+            </div>
+        </dialog>
+
+        <!-- ============================================================ -->
+        <!-- 3. RESET PASSWORD MODAL                                       -->
+        <!-- ============================================================ -->
+        <dialog id="resetPwModal" class="um-modal" aria-labelledby="modalResetTitle">
+            <div class="um-modal-header">
+                <div class="um-modal-header-left">
+                    <div class="um-modal-icon" style="background: #FFFBEB; color: #D97706;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 2l-2 2m-1.5 1.5L14 9M3 13a6 6 0 1 0 12 0 6 6 0 0 0-12 0z"></path>
+                            <circle cx="9" cy="13" r="1"></circle>
+                        </svg>
+                    </div>
+                    <h3 id="modalResetTitle" class="um-modal-title">Reset User Password</h3>
+                </div>
+                <button type="button" class="um-modal-close-btn" onclick="closeResetModal()">&times;</button>
+            </div>
+
+            <form id="resetPwForm" onsubmit="submitResetPassword(event)">
+                <input type="hidden" id="resetUserId">
+                <div class="um-modal-body">
+                    <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
+                        Reset credentials for <strong id="resetTargetNameLabel" style="color: #0F172A;"></strong> (<span
+                            id="resetTargetUserLabel" style="font-family: 'JetBrains Mono', monospace;"></span>).
+                    </p>
+
+                    <div class="um-form-group">
+                        <label for="resetPasswordInput">New Password *</label>
+                        <div class="um-pw-wrap">
+                            <input type="password" id="resetPasswordInput" name="password" class="um-input"
+                                placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+                            <button type="button" class="btn-toggle-view"
+                                onclick="togglePasswordVisibility('resetPasswordInput', this)">Show</button>
+                            <button type="button" class="btn-gen-pw"
+                                onclick="generateRandomPassword('resetPasswordInput')">Generate</button>
+                        </div>
+                        <span class="um-input-desc">The user will use this new password immediately to sign in.</span>
+                    </div>
+                </div>
+
+                <div class="um-modal-footer">
+                    <button type="button" class="btn-um-secondary" onclick="closeResetModal()">Cancel</button>
+                    <button type="submit" class="btn-um-primary" id="btnSubmitResetPw"
+                        style="background: #D97706; border-color: #B45309;">
+                        Update Password
                     </button>
                 </div>
+            </form>
+        </dialog>
 
-                <div class="preview-table-wrap">
-                    <table class="um-table">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Roll Number</th>
-                                <th>Student Name</th>
-                                <th>Generated Password</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="bulkPreviewTbody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <div class="um-modal-footer">
-            <button type="button" class="btn-um-secondary" onclick="closeBulkUploadModal()">Cancel</button>
-            <button type="button" class="btn-um-primary" id="btnConfirmBulkImport" onclick="submitConfirmedBulkImport()" disabled>
-                Import Valid Students
-            </button>
-        </div>
-    </dialog>
-
-    <!-- ============================================================ -->
-    <!-- 3. RESET PASSWORD MODAL                                       -->
-    <!-- ============================================================ -->
-    <dialog id="resetPwModal" class="um-modal" aria-labelledby="modalResetTitle">
-        <div class="um-modal-header">
-            <div class="um-modal-header-left">
-                <div class="um-modal-icon" style="background: #FFFBEB; color: #D97706;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 2l-2 2m-1.5 1.5L14 9M3 13a6 6 0 1 0 12 0 6 6 0 0 0-12 0z"></path>
-                        <circle cx="9" cy="13" r="1"></circle>
-                    </svg>
-                </div>
-                <h3 id="modalResetTitle" class="um-modal-title">Reset User Password</h3>
-            </div>
-            <button type="button" class="um-modal-close-btn" onclick="closeResetModal()">&times;</button>
-        </div>
-
-        <form id="resetPwForm" onsubmit="submitResetPassword(event)">
-            <input type="hidden" id="resetUserId">
-            <div class="um-modal-body">
-                <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
-                    Reset credentials for <strong id="resetTargetNameLabel" style="color: #0F172A;"></strong> (<span id="resetTargetUserLabel" style="font-family: 'JetBrains Mono', monospace;"></span>).
-                </p>
-
-                <div class="um-form-group">
-                    <label for="resetPasswordInput">New Password *</label>
-                    <div class="um-pw-wrap">
-                        <input type="password"
-                               id="resetPasswordInput"
-                               name="password"
-                               class="um-input"
-                               placeholder="Minimum 6 characters"
-                               minlength="6"
-                               required
-                               autocomplete="new-password">
-                        <button type="button" class="btn-toggle-view" onclick="togglePasswordVisibility('resetPasswordInput', this)">Show</button>
-                        <button type="button" class="btn-gen-pw" onclick="generateRandomPassword('resetPasswordInput')">Generate</button>
+        <!-- ============================================================ -->
+        <!-- 4. EDIT NAME MODAL                                            -->
+        <!-- ============================================================ -->
+        <dialog id="editNameModal" class="um-modal" aria-labelledby="modalEditNameTitle">
+            <div class="um-modal-header">
+                <div class="um-modal-header-left">
+                    <div class="um-modal-icon" style="background: #EFF6FF; color: #2563EB;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
                     </div>
-                    <span class="um-input-desc">The user will use this new password immediately to sign in.</span>
+                    <h3 id="modalEditNameTitle" class="um-modal-title">Edit User Name</h3>
                 </div>
+                <button type="button" class="um-modal-close-btn" onclick="closeEditNameModal()">&times;</button>
             </div>
 
-            <div class="um-modal-footer">
-                <button type="button" class="btn-um-secondary" onclick="closeResetModal()">Cancel</button>
-                <button type="submit" class="btn-um-primary" id="btnSubmitResetPw" style="background: #D97706; border-color: #B45309;">
-                    Update Password
-                </button>
-            </div>
-        </form>
-    </dialog>
+            <form id="editNameForm" onsubmit="submitEditName(event)">
+                <input type="hidden" id="editNameUserId">
+                <div class="um-modal-body">
+                    <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
+                        Update the official display name for <strong id="editNameUsernameLabel"
+                            style="color: #0F172A; font-family: 'JetBrains Mono', monospace;"></strong>.
+                    </p>
 
-    <!-- ============================================================ -->
-    <!-- 4. EDIT NAME MODAL                                            -->
-    <!-- ============================================================ -->
-    <dialog id="editNameModal" class="um-modal" aria-labelledby="modalEditNameTitle">
-        <div class="um-modal-header">
-            <div class="um-modal-header-left">
-                <div class="um-modal-icon" style="background: #EFF6FF; color: #2563EB;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                    </svg>
-                </div>
-                <h3 id="modalEditNameTitle" class="um-modal-title">Edit User Name</h3>
-            </div>
-            <button type="button" class="um-modal-close-btn" onclick="closeEditNameModal()">&times;</button>
-        </div>
-
-        <form id="editNameForm" onsubmit="submitEditName(event)">
-            <input type="hidden" id="editNameUserId">
-            <div class="um-modal-body">
-                <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
-                    Update the official display name for <strong id="editNameUsernameLabel" style="color: #0F172A; font-family: 'JetBrains Mono', monospace;"></strong>.
-                </p>
-
-                <div class="um-form-group">
-                    <label for="editNameInput">Full Name *</label>
-                    <input type="text" id="editNameInput" name="fullName" class="um-input" placeholder="e.g. Aarav Sharma" required>
-                    <span class="um-input-desc">This name will appear on scorecards, leaderboard, and OMR reports.</span>
-                </div>
-            </div>
-
-            <div class="um-modal-footer">
-                <button type="button" class="btn-um-secondary" onclick="closeEditNameModal()">Cancel</button>
-                <button type="submit" class="btn-um-primary" id="btnSaveUserName">
-                    Save Name
-                </button>
-            </div>
-        </form>
-    </dialog>
-
-    <!-- ============================================================ -->
-    <!-- 4. EDIT EMAIL MODAL                                           -->
-    <!-- ============================================================ -->
-    <dialog id="editEmailModal" class="um-modal" aria-labelledby="modalEditEmailTitle">
-        <div class="um-modal-header">
-            <div class="um-modal-header-left">
-                <div class="um-modal-icon" style="background: #EFF6FF; color: #2563EB;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                        <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                </div>
-                <h3 id="modalEditEmailTitle" class="um-modal-title">Edit Email Address</h3>
-            </div>
-            <button type="button" class="um-modal-close-btn" onclick="closeEditEmailModal()">&times;</button>
-        </div>
-
-        <form id="editEmailForm" onsubmit="submitEditEmail(event)">
-            <input type="hidden" id="editEmailUserId">
-            <div class="um-modal-body">
-                <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
-                    Update the registered email address for <strong id="editEmailUsernameLabel" style="color: #0F172A; font-family: 'JetBrains Mono', monospace;"></strong>. This address receives password reset OTPs via Brevo Mail.
-                </p>
-
-                <div class="um-form-group">
-                    <label for="editEmailInput">Email Address</label>
-                    <input type="email" id="editEmailInput" name="email" class="um-input" placeholder="e.g. student@gmail.com">
-                    <span class="um-input-desc">Required for students to reset their password via email OTP.</span>
-                </div>
-            </div>
-
-            <div class="um-modal-footer">
-                <button type="button" class="btn-um-secondary" onclick="closeEditEmailModal()">Cancel</button>
-                <button type="submit" class="btn-um-primary" id="btnSaveUserEmail">
-                    Save Email
-                </button>
-            </div>
-        </form>
-    </dialog>
-
-    <!-- ============================================================ -->
-    <!-- 5. EDIT PARENT PHONE MODAL                                    -->
-    <!-- ============================================================ -->
-    <dialog id="editPhoneModal" class="um-modal" aria-labelledby="modalEditPhoneTitle">
-        <div class="um-modal-header" style="background: #F0FDF4; border-bottom: 1px solid #BBF7D0;">
-            <div class="um-modal-header-left">
-                <div class="um-modal-icon" style="background: #25D366; color: #FFFFFF;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                    </svg>
-                </div>
-                <h3 id="modalEditPhoneTitle" class="um-modal-title" style="color: #14532D;">Edit Parent WhatsApp Phone</h3>
-            </div>
-            <button type="button" class="um-modal-close-btn" onclick="closeEditPhoneModal()">&times;</button>
-        </div>
-
-        <form id="editPhoneForm" onsubmit="submitEditPhone(event)">
-            <input type="hidden" id="editPhoneUserId">
-            <div class="um-modal-body">
-                <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
-                    Update the registered Parent WhatsApp number for <strong id="editPhoneUsernameLabel" style="color: #0F172A; font-family: 'JetBrains Mono', monospace;"></strong>. This phone receives official OMR exam scorecards.
-                </p>
-
-                <div class="um-form-group">
-                    <label for="editPhoneInput">Parent Mobile Number (without +91) *</label>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 7px 11px;">+91</span>
-                        <input type="tel" id="editPhoneInput" name="parentPhone" class="um-input" placeholder="e.g. 9876543210" maxlength="10" pattern="[0-9]{10}" autocomplete="tel" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10);" style="font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 600; letter-spacing: 1px;">
+                    <div class="um-form-group">
+                        <label for="editNameInput">Full Name *</label>
+                        <input type="text" id="editNameInput" name="fullName" class="um-input"
+                            placeholder="e.g. Aarav Sharma" required>
+                        <span class="um-input-desc">This name will appear on scorecards, leaderboard, and OMR
+                            reports.</span>
                     </div>
-                    <span class="um-input-desc">Enter strictly the 10-digit mobile number without +91 country code. Leave blank to remove phone.</span>
                 </div>
+
+                <div class="um-modal-footer">
+                    <button type="button" class="btn-um-secondary" onclick="closeEditNameModal()">Cancel</button>
+                    <button type="submit" class="btn-um-primary" id="btnSaveUserName">
+                        Save Name
+                    </button>
+                </div>
+            </form>
+        </dialog>
+
+        <!-- ============================================================ -->
+        <!-- 4. EDIT EMAIL MODAL                                           -->
+        <!-- ============================================================ -->
+        <dialog id="editEmailModal" class="um-modal" aria-labelledby="modalEditEmailTitle">
+            <div class="um-modal-header">
+                <div class="um-modal-header-left">
+                    <div class="um-modal-icon" style="background: #EFF6FF; color: #2563EB;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                            </path>
+                            <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                    </div>
+                    <h3 id="modalEditEmailTitle" class="um-modal-title">Edit Email Address</h3>
+                </div>
+                <button type="button" class="um-modal-close-btn" onclick="closeEditEmailModal()">&times;</button>
             </div>
 
-            <div class="um-modal-footer">
-                <button type="button" class="btn-um-secondary" onclick="closeEditPhoneModal()">Cancel</button>
-                <button type="submit" class="btn-um-primary" id="btnSaveUserPhone" style="background: #25D366; border-color: #20BA5A;">
-                    Save Phone
-                </button>
+            <form id="editEmailForm" onsubmit="submitEditEmail(event)">
+                <input type="hidden" id="editEmailUserId">
+                <div class="um-modal-body">
+                    <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
+                        Update the registered email address for <strong id="editEmailUsernameLabel"
+                            style="color: #0F172A; font-family: 'JetBrains Mono', monospace;"></strong>. This address
+                        receives password reset OTPs via Brevo Mail.
+                    </p>
+
+                    <div class="um-form-group">
+                        <label for="editEmailInput">Email Address</label>
+                        <input type="email" id="editEmailInput" name="email" class="um-input"
+                            placeholder="e.g. student@gmail.com">
+                        <span class="um-input-desc">Required for students to reset their password via email OTP.</span>
+                    </div>
+                </div>
+
+                <div class="um-modal-footer">
+                    <button type="button" class="btn-um-secondary" onclick="closeEditEmailModal()">Cancel</button>
+                    <button type="submit" class="btn-um-primary" id="btnSaveUserEmail">
+                        Save Email
+                    </button>
+                </div>
+            </form>
+        </dialog>
+
+        <!-- ============================================================ -->
+        <!-- 5. EDIT PARENT PHONE MODAL                                    -->
+        <!-- ============================================================ -->
+        <dialog id="editPhoneModal" class="um-modal" aria-labelledby="modalEditPhoneTitle">
+            <div class="um-modal-header" style="background: #F0FDF4; border-bottom: 1px solid #BBF7D0;">
+                <div class="um-modal-header-left">
+                    <div class="um-modal-icon" style="background: #25D366; color: #FFFFFF;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                            </path>
+                        </svg>
+                    </div>
+                    <h3 id="modalEditPhoneTitle" class="um-modal-title" style="color: #14532D;">Edit Parent WhatsApp
+                        Phone</h3>
+                </div>
+                <button type="button" class="um-modal-close-btn" onclick="closeEditPhoneModal()">&times;</button>
             </div>
-        </form>
-    </dialog>
 
-    <script>
-        let currentRoleFilter = 'all';
+            <form id="editPhoneForm" onsubmit="submitEditPhone(event)">
+                <input type="hidden" id="editPhoneUserId">
+                <div class="um-modal-body">
+                    <p style="font-size: 0.85rem; color: #64748B; margin: 0 0 1.25rem 0;">
+                        Update the registered Parent WhatsApp number for <strong id="editPhoneUsernameLabel"
+                            style="color: #0F172A; font-family: 'JetBrains Mono', monospace;"></strong>. This phone
+                        receives official OMR exam scorecards.
+                    </p>
 
-        // 1. Role and Search Filtering
-        function setRoleFilter(role, btnEl) {
-            currentRoleFilter = role;
-            document.querySelectorAll('.um-pill-btn').forEach(b => b.classList.remove('active'));
-            if (btnEl) btnEl.classList.add('active');
-            filterUsersTable();
-        }
+                    <div class="um-form-group">
+                        <label for="editPhoneInput">Parent Mobile Number (without +91) *</label>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span
+                                style="font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; color: #475569; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 7px 11px;">+91</span>
+                            <input type="tel" id="editPhoneInput" name="parentPhone" class="um-input"
+                                placeholder="e.g. 9876543210" maxlength="10" pattern="[0-9]{10}" autocomplete="tel"
+                                oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10);"
+                                style="font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 600; letter-spacing: 1px;">
+                        </div>
+                        <span class="um-input-desc">Enter strictly the 10-digit mobile number without +91 country code.
+                            Leave blank to remove phone.</span>
+                    </div>
+                </div>
 
-        function filterUsersTable() {
-            const query = (document.getElementById('umUserSearch').value || '').toLowerCase().trim();
-            const rows = document.querySelectorAll('.user-row');
-            let visibleCount = 0;
+                <div class="um-modal-footer">
+                    <button type="button" class="btn-um-secondary" onclick="closeEditPhoneModal()">Cancel</button>
+                    <button type="submit" class="btn-um-primary" id="btnSaveUserPhone"
+                        style="background: #25D366; border-color: #20BA5A;">
+                        Save Phone
+                    </button>
+                </div>
+            </form>
+        </dialog>
 
-            rows.forEach(row => {
-                const searchStr = row.getAttribute('data-search') || '';
-                const roleStr = row.getAttribute('data-role') || '';
-                const matchesRole = (currentRoleFilter === 'all') || (roleStr === currentRoleFilter);
-                const matchesQuery = !query || searchStr.includes(query);
+        <script>
+            let currentRoleFilter = 'all';
 
-                const show = matchesRole && matchesQuery;
-                row.style.display = show ? '' : 'none';
-                if (show) visibleCount++;
-            });
-
-            const emptyBox = document.getElementById('umEmptySearchState');
-            if (emptyBox) {
-                emptyBox.style.display = (visibleCount === 0) ? 'block' : 'none';
+            // 1. Role and Search Filtering
+            function setRoleFilter(role, btnEl) {
+                currentRoleFilter = role;
+                document.querySelectorAll('.um-pill-btn').forEach(b => b.classList.remove('active'));
+                if (btnEl) btnEl.classList.add('active');
+                filterUsersTable();
             }
-        }
 
-        // 2. Modal Controls
-        function openCreateUserModal() {
-            const m = document.getElementById('createUserModal');
-            document.getElementById('newFullName').value = '';
-            document.getElementById('newRollnumber').value = '';
-            document.getElementById('newUsername').value = '';
-            document.getElementById('newPassword').value = '';
-            toggleModalRollField();
-            if (m && typeof m.showModal === 'function') m.showModal();
-            else if (m) m.setAttribute('open', '');
-        }
+            function filterUsersTable() {
+                const query = (document.getElementById('umUserSearch').value || '').toLowerCase().trim();
+                const rows = document.querySelectorAll('.user-row');
+                let visibleCount = 0;
 
-        function closeCreateUserModal() {
-            const m = document.getElementById('createUserModal');
-            if (m && typeof m.close === 'function') m.close();
-            else if (m) m.removeAttribute('open');
-        }
+                rows.forEach(row => {
+                    const searchStr = row.getAttribute('data-search') || '';
+                    const roleStr = row.getAttribute('data-role') || '';
+                    const matchesRole = (currentRoleFilter === 'all') || (roleStr === currentRoleFilter);
+                    const matchesQuery = !query || searchStr.includes(query);
 
-        function toggleModalRollField() {
-            const selected = document.querySelector('input[name="role"]:checked');
-            const isStudent = !selected || selected.value === 'student';
-            const group = document.getElementById('modalRollNumberGroup');
-            const rollInp = document.getElementById('newRollnumber');
-            if (group && rollInp) {
-                group.style.display = isStudent ? 'block' : 'none';
-                rollInp.required = isStudent;
-                if (!isStudent) rollInp.value = '';
-            }
-        }
-
-        // Auto sync roll number to username if student
-        const newRollInp = document.getElementById('newRollnumber');
-        const newUsernameInp = document.getElementById('newUsername');
-        let usernameManuallyChanged = false;
-        if (newUsernameInp) {
-            newUsernameInp.addEventListener('input', () => {
-                usernameManuallyChanged = newUsernameInp.value.trim().length > 0;
-            });
-        }
-        if (newRollInp && newUsernameInp) {
-            newRollInp.addEventListener('input', () => {
-                if (!usernameManuallyChanged) {
-                    newUsernameInp.value = newRollInp.value.trim().toLowerCase();
-                }
-            });
-        }
-
-        // 3. Reset Password Modal
-        function openResetPasswordModal(userId, username, fullName) {
-            document.getElementById('resetUserId').value = userId;
-            document.getElementById('resetTargetNameLabel').textContent = fullName || username;
-            document.getElementById('resetTargetUserLabel').textContent = '@' + username;
-            document.getElementById('resetPasswordInput').value = '';
-            const m = document.getElementById('resetPwModal');
-            if (m && typeof m.showModal === 'function') m.showModal();
-            else if (m) m.setAttribute('open', '');
-            setTimeout(() => {
-                const inp = document.getElementById('resetPasswordInput');
-                if (inp) inp.focus();
-            }, 60);
-        }
-
-        function closeResetModal() {
-            const m = document.getElementById('resetPwModal');
-            if (m && typeof m.close === 'function') m.close();
-            else if (m) m.removeAttribute('open');
-        }
-
-        async function submitResetPassword(e) {
-            e.preventDefault();
-            const userId = document.getElementById('resetUserId').value;
-            const password = document.getElementById('resetPasswordInput').value;
-            if (password.length < 6) {
-                alert('Password must be at least 6 characters long.');
-                return;
-            }
-            const btn = document.getElementById('btnSubmitResetPw');
-            btn.disabled = true;
-            btn.textContent = 'Updating...';
-            try {
-                const res = await fetch('/users/' + encodeURIComponent(userId) + '/password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ password })
+                    const show = matchesRole && matchesQuery;
+                    row.style.display = show ? '' : 'none';
+                    if (show) visibleCount++;
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Failed to update password');
+
+                const emptyBox = document.getElementById('umEmptySearchState');
+                if (emptyBox) {
+                    emptyBox.style.display = (visibleCount === 0) ? 'block' : 'none';
                 }
-                closeResetModal();
-                alert(data.message || 'Password updated successfully!');
-            } catch (err) {
-                alert(err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Update Password';
             }
-        }
 
-        // 4. Edit Name Modal
-        function openEditNameModal(userId, currentName, username) {
-            document.getElementById('editNameUserId').value = userId;
-            document.getElementById('editNameInput').value = currentName || '';
-            document.getElementById('editNameUsernameLabel').textContent = '@' + username;
-            const m = document.getElementById('editNameModal');
-            if (m && typeof m.showModal === 'function') m.showModal();
-            else if (m) m.setAttribute('open', '');
-            setTimeout(() => {
-                const inp = document.getElementById('editNameInput');
-                if (inp) inp.focus();
-            }, 60);
-        }
+            // 2. Modal Controls
+            function openCreateUserModal() {
+                const m = document.getElementById('createUserModal');
+                document.getElementById('newFullName').value = '';
+                document.getElementById('newRollnumber').value = '';
+                document.getElementById('newUsername').value = '';
+                document.getElementById('newPassword').value = '';
+                toggleModalRollField();
+                if (m && typeof m.showModal === 'function') m.showModal();
+                else if (m) m.setAttribute('open', '');
+            }
 
-        function closeEditNameModal() {
-            const m = document.getElementById('editNameModal');
-            if (m && typeof m.close === 'function') m.close();
-            else if (m) m.removeAttribute('open');
-        }
+            function closeCreateUserModal() {
+                const m = document.getElementById('createUserModal');
+                if (m && typeof m.close === 'function') m.close();
+                else if (m) m.removeAttribute('open');
+            }
 
-        async function submitEditName(e) {
-            e.preventDefault();
-            const userId = document.getElementById('editNameUserId').value;
-            const newName = document.getElementById('editNameInput').value.trim();
-            if (!newName) return;
-            const btn = document.getElementById('btnSaveUserName');
-            btn.disabled = true;
-            btn.textContent = 'Saving...';
-            try {
-                const res = await fetch('/users/' + encodeURIComponent(userId) + '/name', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ fullName: newName })
+            function toggleModalRollField() {
+                const selected = document.querySelector('input[name="role"]:checked');
+                const isStudent = !selected || selected.value === 'student';
+                const group = document.getElementById('modalRollNumberGroup');
+                const rollInp = document.getElementById('newRollnumber');
+                if (group && rollInp) {
+                    group.style.display = isStudent ? 'block' : 'none';
+                    rollInp.required = isStudent;
+                    if (!isStudent) rollInp.value = '';
+                }
+            }
+
+            // Auto sync roll number to username if student
+            const newRollInp = document.getElementById('newRollnumber');
+            const newUsernameInp = document.getElementById('newUsername');
+            let usernameManuallyChanged = false;
+            if (newUsernameInp) {
+                newUsernameInp.addEventListener('input', () => {
+                    usernameManuallyChanged = newUsernameInp.value.trim().length > 0;
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Failed to update name');
-                }
-                const row = document.getElementById('row-' + userId);
-                if (row) {
-                    const disp = row.querySelector('.user-fullname-display');
-                    if (disp) disp.textContent = newName;
-                    const oldSearch = row.getAttribute('data-search') || '';
-                    row.setAttribute('data-search', oldSearch + ' ' + newName.toLowerCase());
-                }
-                closeEditNameModal();
-                alert(`Name updated to "${newName}" successfully!`);
-            } catch (err) {
-                alert(err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Save Name';
             }
-        }
-
-        function openEditEmailModal(userId, currentEmail, username, fullName = '') {
-            document.getElementById('editEmailUserId').value = userId;
-            document.getElementById('editEmailInput').value = currentEmail || '';
-            const label = fullName ? `${fullName} (@${username})` : `@${username}`;
-            document.getElementById('editEmailUsernameLabel').textContent = label;
-            const titleEl = document.getElementById('modalEditEmailTitle');
-            if (titleEl) titleEl.textContent = currentEmail ? 'Edit Email Address' : 'Add Email Address';
-            const m = document.getElementById('editEmailModal');
-            if (m && typeof m.showModal === 'function') m.showModal();
-            else if (m) m.setAttribute('open', '');
-            setTimeout(() => {
-                const inp = document.getElementById('editEmailInput');
-                if (inp) inp.focus();
-            }, 60);
-        }
-
-        function closeEditEmailModal() {
-            const m = document.getElementById('editEmailModal');
-            if (m && typeof m.close === 'function') m.close();
-            else if (m) m.removeAttribute('open');
-        }
-
-        // 5. Parent Phone Modal & Submission
-        function openEditPhoneModal(userId, currentPhone, username, fullName) {
-            document.getElementById('editPhoneUserId').value = userId;
-            document.getElementById('editPhoneInput').value = currentPhone || '';
-            document.getElementById('editPhoneUsernameLabel').textContent = fullName ? `${fullName} (@${username})` : `@${username}`;
-            const m = document.getElementById('editPhoneModal');
-            if (m && typeof m.showModal === 'function') m.showModal();
-            else if (m) m.setAttribute('open', '');
-            setTimeout(() => {
-                const inp = document.getElementById('editPhoneInput');
-                if (inp) inp.focus();
-            }, 60);
-        }
-
-        function closeEditPhoneModal() {
-            const m = document.getElementById('editPhoneModal');
-            if (m && typeof m.close === 'function') m.close();
-            else if (m) m.removeAttribute('open');
-        }
-
-        async function submitEditPhone(e) {
-            e.preventDefault();
-            const userId = document.getElementById('editPhoneUserId').value;
-            let rawPhone = document.getElementById('editPhoneInput').value.trim();
-            let cleanPhone = rawPhone.replace(/\D/g, '');
-
-            // Strip +91 or leading 0 if pasted
-            if (cleanPhone.length > 10 && cleanPhone.startsWith('91')) cleanPhone = cleanPhone.slice(2);
-            else if (cleanPhone.length > 10 && cleanPhone.startsWith('0')) cleanPhone = cleanPhone.slice(1);
-            if (cleanPhone.length > 10) cleanPhone = cleanPhone.slice(-10);
-
-            if (cleanPhone && cleanPhone.length !== 10) {
-                alert('Please enter strictly a 10-digit mobile number without +91 country code.');
-                return;
-            }
-
-            const btn = document.getElementById('btnSaveUserPhone');
-            btn.disabled = true;
-            btn.textContent = 'Saving...';
-            try {
-                const res = await fetch('/users/' + encodeURIComponent(userId) + '/phone', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ parentPhone: cleanPhone })
+            if (newRollInp && newUsernameInp) {
+                newRollInp.addEventListener('input', () => {
+                    if (!usernameManuallyChanged) {
+                        newUsernameInp.value = newRollInp.value.trim().toLowerCase();
+                    }
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Failed to update phone number');
+            }
+
+            // 3. Reset Password Modal
+            function openResetPasswordModal(userId, username, fullName) {
+                document.getElementById('resetUserId').value = userId;
+                document.getElementById('resetTargetNameLabel').textContent = fullName || username;
+                document.getElementById('resetTargetUserLabel').textContent = '@' + username;
+                document.getElementById('resetPasswordInput').value = '';
+                const m = document.getElementById('resetPwModal');
+                if (m && typeof m.showModal === 'function') m.showModal();
+                else if (m) m.setAttribute('open', '');
+                setTimeout(() => {
+                    const inp = document.getElementById('resetPasswordInput');
+                    if (inp) inp.focus();
+                }, 60);
+            }
+
+            function closeResetModal() {
+                const m = document.getElementById('resetPwModal');
+                if (m && typeof m.close === 'function') m.close();
+                else if (m) m.removeAttribute('open');
+            }
+
+            async function submitResetPassword(e) {
+                e.preventDefault();
+                const userId = document.getElementById('resetUserId').value;
+                const password = document.getElementById('resetPasswordInput').value;
+                if (password.length < 6) {
+                    alert('Password must be at least 6 characters long.');
+                    return;
+                }
+                const btn = document.getElementById('btnSubmitResetPw');
+                btn.disabled = true;
+                btn.textContent = 'Updating...';
+                try {
+                    const res = await fetch('/users/' + encodeURIComponent(userId) + '/password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ password })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Failed to update password');
+                    }
+                    closeResetModal();
+                    alert(data.message || 'Password updated successfully!');
+                } catch (err) {
+                    alert(err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Update Password';
+                }
+            }
+
+            // 4. Edit Name Modal
+            function openEditNameModal(userId, currentName, username) {
+                document.getElementById('editNameUserId').value = userId;
+                document.getElementById('editNameInput').value = currentName || '';
+                document.getElementById('editNameUsernameLabel').textContent = '@' + username;
+                const m = document.getElementById('editNameModal');
+                if (m && typeof m.showModal === 'function') m.showModal();
+                else if (m) m.setAttribute('open', '');
+                setTimeout(() => {
+                    const inp = document.getElementById('editNameInput');
+                    if (inp) inp.focus();
+                }, 60);
+            }
+
+            function closeEditNameModal() {
+                const m = document.getElementById('editNameModal');
+                if (m && typeof m.close === 'function') m.close();
+                else if (m) m.removeAttribute('open');
+            }
+
+            async function submitEditName(e) {
+                e.preventDefault();
+                const userId = document.getElementById('editNameUserId').value;
+                const newName = document.getElementById('editNameInput').value.trim();
+                if (!newName) return;
+                const btn = document.getElementById('btnSaveUserName');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    const res = await fetch('/users/' + encodeURIComponent(userId) + '/name', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ fullName: newName })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Failed to update name');
+                    }
+                    const row = document.getElementById('row-' + userId);
+                    if (row) {
+                        const disp = row.querySelector('.user-fullname-display');
+                        if (disp) disp.textContent = newName;
+                        const oldSearch = row.getAttribute('data-search') || '';
+                        row.setAttribute('data-search', oldSearch + ' ' + newName.toLowerCase());
+                    }
+                    closeEditNameModal();
+                    alert(`Name updated to "${newName}" successfully!`);
+                } catch (err) {
+                    alert(err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Name';
+                }
+            }
+
+            function openEditEmailModal(userId, currentEmail, username, fullName = '') {
+                document.getElementById('editEmailUserId').value = userId;
+                document.getElementById('editEmailInput').value = currentEmail || '';
+                const label = fullName ? `${fullName} (@${username})` : `@${username}`;
+                document.getElementById('editEmailUsernameLabel').textContent = label;
+                const titleEl = document.getElementById('modalEditEmailTitle');
+                if (titleEl) titleEl.textContent = currentEmail ? 'Edit Email Address' : 'Add Email Address';
+                const m = document.getElementById('editEmailModal');
+                if (m && typeof m.showModal === 'function') m.showModal();
+                else if (m) m.setAttribute('open', '');
+                setTimeout(() => {
+                    const inp = document.getElementById('editEmailInput');
+                    if (inp) inp.focus();
+                }, 60);
+            }
+
+            function closeEditEmailModal() {
+                const m = document.getElementById('editEmailModal');
+                if (m && typeof m.close === 'function') m.close();
+                else if (m) m.removeAttribute('open');
+            }
+
+            // 5. Parent Phone Modal & Submission
+            function openEditPhoneModal(userId, currentPhone, username, fullName) {
+                document.getElementById('editPhoneUserId').value = userId;
+                document.getElementById('editPhoneInput').value = currentPhone || '';
+                document.getElementById('editPhoneUsernameLabel').textContent = fullName ? `${fullName} (@${username})` : `@${username}`;
+                const m = document.getElementById('editPhoneModal');
+                if (m && typeof m.showModal === 'function') m.showModal();
+                else if (m) m.setAttribute('open', '');
+                setTimeout(() => {
+                    const inp = document.getElementById('editPhoneInput');
+                    if (inp) inp.focus();
+                }, 60);
+            }
+
+            function closeEditPhoneModal() {
+                const m = document.getElementById('editPhoneModal');
+                if (m && typeof m.close === 'function') m.close();
+                else if (m) m.removeAttribute('open');
+            }
+
+            async function submitEditPhone(e) {
+                e.preventDefault();
+                const userId = document.getElementById('editPhoneUserId').value;
+                let rawPhone = document.getElementById('editPhoneInput').value.trim();
+                let cleanPhone = rawPhone.replace(/\D/g, '');
+
+                // Strip +91 or leading 0 if pasted
+                if (cleanPhone.length > 10 && cleanPhone.startsWith('91')) cleanPhone = cleanPhone.slice(2);
+                else if (cleanPhone.length > 10 && cleanPhone.startsWith('0')) cleanPhone = cleanPhone.slice(1);
+                if (cleanPhone.length > 10) cleanPhone = cleanPhone.slice(-10);
+
+                if (cleanPhone && cleanPhone.length !== 10) {
+                    alert('Please enter strictly a 10-digit mobile number without +91 country code.');
+                    return;
                 }
 
-                // Update cell and button state on table row
-                const cell = document.getElementById('phone-cell-' + userId);
-                const row = document.getElementById('row-' + userId);
-                const username = row ? (row.querySelector('.um-user-handle')?.textContent.replace(/^@/, '') || '') : '';
-                const fullName = row ? (row.querySelector('.user-fullname-display')?.textContent || '') : '';
+                const btn = document.getElementById('btnSaveUserPhone');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    const res = await fetch('/users/' + encodeURIComponent(userId) + '/phone', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ parentPhone: cleanPhone })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Failed to update phone number');
+                    }
 
-                if (cell) {
-                    if (cleanPhone) {
-                        cell.innerHTML = `
+                    // Update cell and button state on table row
+                    const cell = document.getElementById('phone-cell-' + userId);
+                    const row = document.getElementById('row-' + userId);
+                    const username = row ? (row.querySelector('.um-user-handle')?.textContent.replace(/^@/, '') || '') : '';
+                    const fullName = row ? (row.querySelector('.user-fullname-display')?.textContent || '') : '';
+
+                    if (cell) {
+                        if (cleanPhone) {
+                            cell.innerHTML = `
                             <button type="button" class="btn-contact-status is-set" onclick="openEditPhoneModal('${userId}', '${escapeAttr(cleanPhone)}', '${escapeAttr(username)}', '${escapeAttr(fullName)}')" title="${escapeAttr(cleanPhone)} (Click to edit phone)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #BBF7D0; background: #F0FDF4; color: #15803D; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
@@ -1810,8 +2096,8 @@
                                 <span>&#10003;</span>
                             </button>
                         `;
-                    } else {
-                        cell.innerHTML = `
+                        } else {
+                            cell.innerHTML = `
                             <button type="button" class="btn-contact-status is-missing" onclick="openEditPhoneModal('${userId}', '', '${escapeAttr(username)}', '${escapeAttr(fullName)}')" title="No parent phone set (Click to add phone)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
@@ -1819,50 +2105,50 @@
                                 <span>&#10005;</span>
                             </button>
                         `;
+                        }
                     }
-                }
 
-                if (row) {
-                    const oldSearch = row.getAttribute('data-search') || '';
-                    row.setAttribute('data-search', oldSearch + ' ' + cleanPhone);
-                }
+                    if (row) {
+                        const oldSearch = row.getAttribute('data-search') || '';
+                        row.setAttribute('data-search', oldSearch + ' ' + cleanPhone);
+                    }
 
-                closeEditPhoneModal();
-            } catch (err) {
-                alert(err.message || 'Error updating phone.');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Save Phone';
+                    closeEditPhoneModal();
+                } catch (err) {
+                    alert(err.message || 'Error updating phone.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Phone';
+                }
             }
-        }
 
-        async function submitEditEmail(e) {
-            e.preventDefault();
-            const userId = document.getElementById('editEmailUserId').value;
-            const newEmail = document.getElementById('editEmailInput').value.trim();
-            const btn = document.getElementById('btnSaveUserEmail');
-            btn.disabled = true;
-            btn.textContent = 'Saving...';
-            try {
-                const res = await fetch('/users/' + encodeURIComponent(userId) + '/email', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ email: newEmail })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Failed to update email');
-                }
+            async function submitEditEmail(e) {
+                e.preventDefault();
+                const userId = document.getElementById('editEmailUserId').value;
+                const newEmail = document.getElementById('editEmailInput').value.trim();
+                const btn = document.getElementById('btnSaveUserEmail');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    const res = await fetch('/users/' + encodeURIComponent(userId) + '/email', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ email: newEmail })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Failed to update email');
+                    }
 
-                // Update cell and button state on table row
-                const cell = document.getElementById('email-cell-' + userId);
-                const row = document.getElementById('row-' + userId);
-                const username = row ? (row.querySelector('.um-user-handle')?.textContent.replace(/^@/, '') || '') : '';
-                const fullName = row ? (row.querySelector('.user-fullname-display')?.textContent || '') : '';
+                    // Update cell and button state on table row
+                    const cell = document.getElementById('email-cell-' + userId);
+                    const row = document.getElementById('row-' + userId);
+                    const username = row ? (row.querySelector('.um-user-handle')?.textContent.replace(/^@/, '') || '') : '';
+                    const fullName = row ? (row.querySelector('.user-fullname-display')?.textContent || '') : '';
 
-                if (cell) {
-                    if (newEmail) {
-                        cell.innerHTML = `
+                    if (cell) {
+                        if (newEmail) {
+                            cell.innerHTML = `
                             <button type="button" class="btn-contact-status is-set" onclick="openEditEmailModal('${userId}', '${escapeAttr(newEmail)}', '${escapeAttr(username)}', '${escapeAttr(fullName)}')" title="${escapeAttr(newEmail)} (Click to edit email)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #BBF7D0; background: #F0FDF4; color: #15803D; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
@@ -1871,8 +2157,8 @@
                                 <span>&#10003;</span>
                             </button>
                         `;
-                    } else {
-                        cell.innerHTML = `
+                        } else {
+                            cell.innerHTML = `
                             <button type="button" class="btn-contact-status is-missing" onclick="openEditEmailModal('${userId}', '', '${escapeAttr(username)}', '${escapeAttr(fullName)}')" title="No email set (Click to add email)" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
@@ -1881,354 +2167,354 @@
                                 <span>&#10005;</span>
                             </button>
                         `;
+                        }
+                    }
+
+                    if (row) {
+                        const oldSearch = row.getAttribute('data-search') || '';
+                        row.setAttribute('data-search', oldSearch + ' ' + newEmail.toLowerCase());
+                    }
+
+                    closeEditEmailModal();
+                } catch (err) {
+                    alert(err.message || 'Error updating email.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Email';
+                }
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function escapeAttr(str) {
+                if (!str) return '';
+                return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            }
+
+            // 5. Delete User
+            function confirmDeleteUser(userId, username) {
+                window.openVerifiedDeleteModal({
+                    actionType: 'user',
+                    targetId: String(userId),
+                    targetLabel: '@' + username,
+                    actionTitle: 'Delete User Account',
+                    warningText: `This will permanently delete the account @${username}.`,
+                    endpoint: '/users/' + encodeURIComponent(userId) + '/delete',
+                    method: 'POST',
+                    onSuccess: function (data) {
+                        const row = document.getElementById('row-' + userId);
+                        if (row) row.remove();
+                        alert(data.message || 'Account deleted.');
+                        window.location.reload();
+                    }
+                });
+            }
+
+            // 6. Password Utilities
+            function togglePasswordVisibility(inputId, btnEl) {
+                const inp = document.getElementById(inputId);
+                if (!inp) return;
+                const isHidden = inp.type === 'password';
+                inp.type = isHidden ? 'text' : 'password';
+                btnEl.textContent = isHidden ? 'Hide' : 'Show';
+            }
+
+            function generateRandomPassword(inputId) {
+                const chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%';
+                let pw = '';
+                for (let i = 0; i < 10; i++) {
+                    pw += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                const inp = document.getElementById(inputId);
+                if (inp) {
+                    inp.type = 'text';
+                    inp.value = pw;
+                }
+            }
+
+            // 7. Bulk Upload Modal logic
+            function openBulkUploadModal() {
+                clearBulkModalInputs();
+                const m = document.getElementById('bulkUploadModal');
+                if (m && typeof m.showModal === 'function') m.showModal();
+                else if (m) m.setAttribute('open', '');
+            }
+
+            function closeBulkUploadModal() {
+                const m = document.getElementById('bulkUploadModal');
+                if (m && typeof m.close === 'function') m.close();
+                else if (m) m.removeAttribute('open');
+            }
+
+            function clearBulkModalInputs() {
+                const fileInp = document.getElementById('bulkModalFileInput');
+                const pasteArea = document.getElementById('bulkModalPasteArea');
+                const dropText = document.getElementById('dropzoneText');
+                const errBanner = document.getElementById('bulkErrorBanner');
+                const succBanner = document.getElementById('bulkSuccessBanner');
+                const previewCard = document.getElementById('bulkPreviewCard');
+                const statusMsg = document.getElementById('bulkStatusMsg');
+                const importBtn = document.getElementById('btnConfirmBulkImport');
+
+                if (fileInp) fileInp.value = '';
+                if (pasteArea) pasteArea.value = '';
+                if (dropText) dropText.textContent = 'Drop .xlsx or .csv file here, or click to browse';
+                if (errBanner) { errBanner.style.display = 'none'; errBanner.textContent = ''; }
+                if (succBanner) { succBanner.style.display = 'none'; succBanner.textContent = ''; }
+                if (previewCard) previewCard.style.display = 'none';
+                if (statusMsg) statusMsg.textContent = '';
+                if (importBtn) { importBtn.disabled = true; importBtn.textContent = 'Import Valid Students'; }
+                parsedBulkRows = [];
+            }
+
+            let parsedBulkRows = [];
+            let showBulkPasswords = false;
+
+            function toggleBulkPasswordVisibility() {
+                showBulkPasswords = !showBulkPasswords;
+                const btn = document.getElementById('btnToggleBulkPw');
+                if (btn) btn.textContent = showBulkPasswords ? 'Hide Passwords' : 'Show Passwords';
+                renderBulkPreviewTable();
+            }
+
+            function renderBulkPreviewTable() {
+                const tbody = document.getElementById('bulkPreviewTbody');
+                const previewCard = document.getElementById('bulkPreviewCard');
+                if (!tbody || !previewCard) return;
+
+                if (!parsedBulkRows || parsedBulkRows.length === 0) {
+                    previewCard.style.display = 'none';
+                    return;
+                }
+
+                previewCard.style.display = 'block';
+                tbody.innerHTML = '';
+
+                let readyCount = 0;
+                let skipCount = 0;
+                let invalidCount = 0;
+
+                parsedBulkRows.forEach(row => {
+                    if (row.status === 'ready') readyCount++;
+                    else if (row.status === 'exists' || row.status === 'duplicate_in_file') skipCount++;
+                    else invalidCount++;
+
+                    const tr = document.createElement('tr');
+
+                    const tdRow = document.createElement('td');
+                    tdRow.style.color = '#64748B';
+                    tdRow.style.fontSize = '0.78rem';
+                    tdRow.textContent = String(row.rowNumber);
+
+                    const tdRoll = document.createElement('td');
+                    tdRoll.innerHTML = `<span class="um-roll-tag">${row.rollnumber || '—'}</span>`;
+
+                    const tdName = document.createElement('td');
+                    tdName.style.fontWeight = '600';
+                    tdName.textContent = row.name || '—';
+
+                    const tdPw = document.createElement('td');
+                    tdPw.style.fontFamily = "'JetBrains Mono', monospace";
+                    tdPw.style.fontWeight = '700';
+                    tdPw.style.color = '#2563EB';
+                    if (row.generatedPassword) {
+                        tdPw.textContent = showBulkPasswords ? row.generatedPassword : '\u2022'.repeat(row.generatedPassword.length);
+                    } else {
+                        tdPw.textContent = '—';
+                    }
+
+                    const tdStatus = document.createElement('td');
+                    if (row.status === 'ready') {
+                        tdStatus.innerHTML = '<span class="um-role-badge student">Ready</span>';
+                    } else if (row.status === 'exists' || row.status === 'duplicate_in_file') {
+                        tdStatus.innerHTML = `<span class="um-role-badge admin">${row.reason || 'Skipped'}</span>`;
+                    } else {
+                        tdStatus.innerHTML = `<span class="um-role-badge" style="background: #FEE2E2; color: #991B1B;">${row.reason || 'Invalid'}</span>`;
+                    }
+
+                    tr.appendChild(tdRow);
+                    tr.appendChild(tdRoll);
+                    tr.appendChild(tdName);
+                    tr.appendChild(tdPw);
+                    tr.appendChild(tdStatus);
+                    tbody.appendChild(tr);
+                });
+
+                document.getElementById('badgeReadyRows').textContent = `${readyCount} Ready`;
+                const badgeSkip = document.getElementById('badgeSkipRows');
+                badgeSkip.textContent = `${skipCount} Skipped`;
+                badgeSkip.style.display = skipCount > 0 ? 'inline-flex' : 'none';
+
+                const badgeInvalid = document.getElementById('badgeInvalidRows');
+                badgeInvalid.textContent = `${invalidCount} Invalid`;
+                badgeInvalid.style.display = invalidCount > 0 ? 'inline-flex' : 'none';
+
+                const importBtn = document.getElementById('btnConfirmBulkImport');
+                importBtn.disabled = readyCount === 0;
+                importBtn.textContent = readyCount > 0 ? `Import ${readyCount} Student${readyCount === 1 ? '' : 's'}` : 'No Valid Students to Import';
+            }
+
+            async function runBulkParsePreview() {
+                const fileInp = document.getElementById('bulkModalFileInput');
+                const pasteArea = document.getElementById('bulkModalPasteArea');
+                const errBanner = document.getElementById('bulkErrorBanner');
+                const statusMsg = document.getElementById('bulkStatusMsg');
+                const previewBtn = document.getElementById('btnPreviewBulk');
+
+                if (errBanner) { errBanner.style.display = 'none'; errBanner.textContent = ''; }
+
+                const file = fileInp && fileInp.files && fileInp.files[0];
+                const rawText = pasteArea ? pasteArea.value.trim() : '';
+
+                if (!file && !rawText) {
+                    if (errBanner) {
+                        errBanner.textContent = 'Please choose a spreadsheet file or paste student rows first.';
+                        errBanner.style.display = 'flex';
+                    }
+                    return;
+                }
+
+                if (statusMsg) statusMsg.textContent = 'Validating rows...';
+                previewBtn.disabled = true;
+
+                try {
+                    const formData = new FormData();
+                    if (file) formData.append('studentFile', file);
+                    if (rawText && !file) formData.append('rawText', rawText);
+
+                    const res = await fetch('/users/bulk/parse', {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        throw new Error(data.error || 'Failed to parse file or text.');
+                    }
+                    parsedBulkRows = data.rows || [];
+                    renderBulkPreviewTable();
+                    if (statusMsg) {
+                        statusMsg.textContent = `Validated ${data.summary.total} row(s): ${data.summary.readyCount} ready to import.`;
+                    }
+                } catch (err) {
+                    parsedBulkRows = [];
+                    renderBulkPreviewTable();
+                    if (errBanner) {
+                        errBanner.textContent = err.message;
+                        errBanner.style.display = 'flex';
+                    }
+                    if (statusMsg) statusMsg.textContent = '';
+                } finally {
+                    previewBtn.disabled = false;
+                }
+            }
+
+            async function submitConfirmedBulkImport() {
+                const readyRows = parsedBulkRows.filter(r => r.status === 'ready');
+                if (readyRows.length === 0) return;
+
+                const importBtn = document.getElementById('btnConfirmBulkImport');
+                const succBanner = document.getElementById('bulkSuccessBanner');
+                const errBanner = document.getElementById('bulkErrorBanner');
+
+                importBtn.disabled = true;
+                importBtn.textContent = `Importing ${readyRows.length}...`;
+
+                try {
+                    const res = await fetch('/users/bulk', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            students: parsedBulkRows.map(r => ({
+                                rowNumber: r.rowNumber,
+                                rollnumber: r.rollnumber,
+                                name: r.name,
+                                fatherName: r.fatherName,
+                                motherName: r.motherName
+                            }))
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        throw new Error(data.error || 'Bulk import failed');
+                    }
+
+                    alert(`Bulk import successful: Created ${data.summary.createdCount} student account(s)!`);
+                    window.location.reload();
+                } catch (err) {
+                    if (errBanner) {
+                        errBanner.textContent = err.message;
+                        errBanner.style.display = 'flex';
+                    }
+                    importBtn.disabled = false;
+                }
+            }
+
+            // File dropzone events
+            const dropzone = document.getElementById('bulkModalDropzone');
+            const fileInput = document.getElementById('bulkModalFileInput');
+            const dropText = document.getElementById('dropzoneText');
+
+            if (dropzone && fileInput) {
+                dropzone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add('is-dragover');
+                });
+                dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+                dropzone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('is-dragover');
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        fileInput.files = e.dataTransfer.files;
+                        if (dropText) dropText.textContent = e.dataTransfer.files[0].name;
+                        runBulkParsePreview();
+                    }
+                });
+                fileInput.addEventListener('change', () => {
+                    if (fileInput.files && fileInput.files[0]) {
+                        if (dropText) dropText.textContent = fileInput.files[0].name;
+                        runBulkParsePreview();
+                    }
+                });
+            }
+
+            async function sendAllResultsWhatsApp(userId, username, fullName) {
+                const label = fullName || ('@' + username);
+                if (!confirm(`Send ALL evaluated test results for ${label} to their registered Parent WhatsApp number?`)) {
+                    return;
+                }
+
+                const btn = document.getElementById('btn-send-results-' + userId);
+                const origHtml = btn ? btn.innerHTML : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Sending...';
+                }
+
+                try {
+                    const res = await fetch('/users/' + encodeURIComponent(userId) + '/send-all-results-whatsapp', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || 'Failed to send test results on WhatsApp.');
+                    }
+                    alert(data.message || 'All test results sent on WhatsApp.');
+                } catch (err) {
+                    alert('WhatsApp Send Error: ' + err.message);
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
                     }
                 }
-
-                if (row) {
-                    const oldSearch = row.getAttribute('data-search') || '';
-                    row.setAttribute('data-search', oldSearch + ' ' + newEmail.toLowerCase());
-                }
-
-                closeEditEmailModal();
-            } catch (err) {
-                alert(err.message || 'Error updating email.');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Save Email';
             }
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-
-        function escapeAttr(str) {
-            if (!str) return '';
-            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
-        }
-
-        // 5. Delete User
-        function confirmDeleteUser(userId, username) {
-            window.openVerifiedDeleteModal({
-                actionType: 'user',
-                targetId: String(userId),
-                targetLabel: '@' + username,
-                actionTitle: 'Delete User Account',
-                warningText: `This will permanently delete the account @${username}.`,
-                endpoint: '/users/' + encodeURIComponent(userId) + '/delete',
-                method: 'POST',
-                onSuccess: function (data) {
-                    const row = document.getElementById('row-' + userId);
-                    if (row) row.remove();
-                    alert(data.message || 'Account deleted.');
-                    window.location.reload();
-                }
-            });
-        }
-
-        // 6. Password Utilities
-        function togglePasswordVisibility(inputId, btnEl) {
-            const inp = document.getElementById(inputId);
-            if (!inp) return;
-            const isHidden = inp.type === 'password';
-            inp.type = isHidden ? 'text' : 'password';
-            btnEl.textContent = isHidden ? 'Hide' : 'Show';
-        }
-
-        function generateRandomPassword(inputId) {
-            const chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%';
-            let pw = '';
-            for (let i = 0; i < 10; i++) {
-                pw += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            const inp = document.getElementById(inputId);
-            if (inp) {
-                inp.type = 'text';
-                inp.value = pw;
-            }
-        }
-
-        // 7. Bulk Upload Modal logic
-        function openBulkUploadModal() {
-            clearBulkModalInputs();
-            const m = document.getElementById('bulkUploadModal');
-            if (m && typeof m.showModal === 'function') m.showModal();
-            else if (m) m.setAttribute('open', '');
-        }
-
-        function closeBulkUploadModal() {
-            const m = document.getElementById('bulkUploadModal');
-            if (m && typeof m.close === 'function') m.close();
-            else if (m) m.removeAttribute('open');
-        }
-
-        function clearBulkModalInputs() {
-            const fileInp = document.getElementById('bulkModalFileInput');
-            const pasteArea = document.getElementById('bulkModalPasteArea');
-            const dropText = document.getElementById('dropzoneText');
-            const errBanner = document.getElementById('bulkErrorBanner');
-            const succBanner = document.getElementById('bulkSuccessBanner');
-            const previewCard = document.getElementById('bulkPreviewCard');
-            const statusMsg = document.getElementById('bulkStatusMsg');
-            const importBtn = document.getElementById('btnConfirmBulkImport');
-
-            if (fileInp) fileInp.value = '';
-            if (pasteArea) pasteArea.value = '';
-            if (dropText) dropText.textContent = 'Drop .xlsx or .csv file here, or click to browse';
-            if (errBanner) { errBanner.style.display = 'none'; errBanner.textContent = ''; }
-            if (succBanner) { succBanner.style.display = 'none'; succBanner.textContent = ''; }
-            if (previewCard) previewCard.style.display = 'none';
-            if (statusMsg) statusMsg.textContent = '';
-            if (importBtn) { importBtn.disabled = true; importBtn.textContent = 'Import Valid Students'; }
-            parsedBulkRows = [];
-        }
-
-        let parsedBulkRows = [];
-        let showBulkPasswords = false;
-
-        function toggleBulkPasswordVisibility() {
-            showBulkPasswords = !showBulkPasswords;
-            const btn = document.getElementById('btnToggleBulkPw');
-            if (btn) btn.textContent = showBulkPasswords ? 'Hide Passwords' : 'Show Passwords';
-            renderBulkPreviewTable();
-        }
-
-        function renderBulkPreviewTable() {
-            const tbody = document.getElementById('bulkPreviewTbody');
-            const previewCard = document.getElementById('bulkPreviewCard');
-            if (!tbody || !previewCard) return;
-
-            if (!parsedBulkRows || parsedBulkRows.length === 0) {
-                previewCard.style.display = 'none';
-                return;
-            }
-
-            previewCard.style.display = 'block';
-            tbody.innerHTML = '';
-
-            let readyCount = 0;
-            let skipCount = 0;
-            let invalidCount = 0;
-
-            parsedBulkRows.forEach(row => {
-                if (row.status === 'ready') readyCount++;
-                else if (row.status === 'exists' || row.status === 'duplicate_in_file') skipCount++;
-                else invalidCount++;
-
-                const tr = document.createElement('tr');
-
-                const tdRow = document.createElement('td');
-                tdRow.style.color = '#64748B';
-                tdRow.style.fontSize = '0.78rem';
-                tdRow.textContent = String(row.rowNumber);
-
-                const tdRoll = document.createElement('td');
-                tdRoll.innerHTML = `<span class="um-roll-tag">${row.rollnumber || '—'}</span>`;
-
-                const tdName = document.createElement('td');
-                tdName.style.fontWeight = '600';
-                tdName.textContent = row.name || '—';
-
-                const tdPw = document.createElement('td');
-                tdPw.style.fontFamily = "'JetBrains Mono', monospace";
-                tdPw.style.fontWeight = '700';
-                tdPw.style.color = '#2563EB';
-                if (row.generatedPassword) {
-                    tdPw.textContent = showBulkPasswords ? row.generatedPassword : '\u2022'.repeat(row.generatedPassword.length);
-                } else {
-                    tdPw.textContent = '—';
-                }
-
-                const tdStatus = document.createElement('td');
-                if (row.status === 'ready') {
-                    tdStatus.innerHTML = '<span class="um-role-badge student">Ready</span>';
-                } else if (row.status === 'exists' || row.status === 'duplicate_in_file') {
-                    tdStatus.innerHTML = `<span class="um-role-badge admin">${row.reason || 'Skipped'}</span>`;
-                } else {
-                    tdStatus.innerHTML = `<span class="um-role-badge" style="background: #FEE2E2; color: #991B1B;">${row.reason || 'Invalid'}</span>`;
-                }
-
-                tr.appendChild(tdRow);
-                tr.appendChild(tdRoll);
-                tr.appendChild(tdName);
-                tr.appendChild(tdPw);
-                tr.appendChild(tdStatus);
-                tbody.appendChild(tr);
-            });
-
-            document.getElementById('badgeReadyRows').textContent = `${readyCount} Ready`;
-            const badgeSkip = document.getElementById('badgeSkipRows');
-            badgeSkip.textContent = `${skipCount} Skipped`;
-            badgeSkip.style.display = skipCount > 0 ? 'inline-flex' : 'none';
-
-            const badgeInvalid = document.getElementById('badgeInvalidRows');
-            badgeInvalid.textContent = `${invalidCount} Invalid`;
-            badgeInvalid.style.display = invalidCount > 0 ? 'inline-flex' : 'none';
-
-            const importBtn = document.getElementById('btnConfirmBulkImport');
-            importBtn.disabled = readyCount === 0;
-            importBtn.textContent = readyCount > 0 ? `Import ${readyCount} Student${readyCount === 1 ? '' : 's'}` : 'No Valid Students to Import';
-        }
-
-        async function runBulkParsePreview() {
-            const fileInp = document.getElementById('bulkModalFileInput');
-            const pasteArea = document.getElementById('bulkModalPasteArea');
-            const errBanner = document.getElementById('bulkErrorBanner');
-            const statusMsg = document.getElementById('bulkStatusMsg');
-            const previewBtn = document.getElementById('btnPreviewBulk');
-
-            if (errBanner) { errBanner.style.display = 'none'; errBanner.textContent = ''; }
-
-            const file = fileInp && fileInp.files && fileInp.files[0];
-            const rawText = pasteArea ? pasteArea.value.trim() : '';
-
-            if (!file && !rawText) {
-                if (errBanner) {
-                    errBanner.textContent = 'Please choose a spreadsheet file or paste student rows first.';
-                    errBanner.style.display = 'flex';
-                }
-                return;
-            }
-
-            if (statusMsg) statusMsg.textContent = 'Validating rows...';
-            previewBtn.disabled = true;
-
-            try {
-                const formData = new FormData();
-                if (file) formData.append('studentFile', file);
-                if (rawText && !file) formData.append('rawText', rawText);
-
-                const res = await fetch('/users/bulk/parse', {
-                    method: 'POST',
-                    headers: { 'Accept': 'application/json' },
-                    body: formData
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    throw new Error(data.error || 'Failed to parse file or text.');
-                }
-                parsedBulkRows = data.rows || [];
-                renderBulkPreviewTable();
-                if (statusMsg) {
-                    statusMsg.textContent = `Validated ${data.summary.total} row(s): ${data.summary.readyCount} ready to import.`;
-                }
-            } catch (err) {
-                parsedBulkRows = [];
-                renderBulkPreviewTable();
-                if (errBanner) {
-                    errBanner.textContent = err.message;
-                    errBanner.style.display = 'flex';
-                }
-                if (statusMsg) statusMsg.textContent = '';
-            } finally {
-                previewBtn.disabled = false;
-            }
-        }
-
-        async function submitConfirmedBulkImport() {
-            const readyRows = parsedBulkRows.filter(r => r.status === 'ready');
-            if (readyRows.length === 0) return;
-
-            const importBtn = document.getElementById('btnConfirmBulkImport');
-            const succBanner = document.getElementById('bulkSuccessBanner');
-            const errBanner = document.getElementById('bulkErrorBanner');
-
-            importBtn.disabled = true;
-            importBtn.textContent = `Importing ${readyRows.length}...`;
-
-            try {
-                const res = await fetch('/users/bulk', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({
-                        students: parsedBulkRows.map(r => ({
-                            rowNumber: r.rowNumber,
-                            rollnumber: r.rollnumber,
-                            name: r.name,
-                            fatherName: r.fatherName,
-                            motherName: r.motherName
-                        }))
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    throw new Error(data.error || 'Bulk import failed');
-                }
-
-                alert(`Bulk import successful: Created ${data.summary.createdCount} student account(s)!`);
-                window.location.reload();
-            } catch (err) {
-                if (errBanner) {
-                    errBanner.textContent = err.message;
-                    errBanner.style.display = 'flex';
-                }
-                importBtn.disabled = false;
-            }
-        }
-
-        // File dropzone events
-        const dropzone = document.getElementById('bulkModalDropzone');
-        const fileInput = document.getElementById('bulkModalFileInput');
-        const dropText = document.getElementById('dropzoneText');
-
-        if (dropzone && fileInput) {
-            dropzone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropzone.classList.add('is-dragover');
-            });
-            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
-            dropzone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropzone.classList.remove('is-dragover');
-                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    fileInput.files = e.dataTransfer.files;
-                    if (dropText) dropText.textContent = e.dataTransfer.files[0].name;
-                    runBulkParsePreview();
-                }
-            });
-            fileInput.addEventListener('change', () => {
-                if (fileInput.files && fileInput.files[0]) {
-                    if (dropText) dropText.textContent = fileInput.files[0].name;
-                    runBulkParsePreview();
-                }
-            });
-        }
-
-        async function sendAllResultsWhatsApp(userId, username, fullName) {
-            const label = fullName || ('@' + username);
-            if (!confirm(`Send ALL evaluated test results for ${label} to their registered Parent WhatsApp number?`)) {
-                return;
-            }
-
-            const btn = document.getElementById('btn-send-results-' + userId);
-            const origHtml = btn ? btn.innerHTML : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.textContent = 'Sending...';
-            }
-
-            try {
-                const res = await fetch('/users/' + encodeURIComponent(userId) + '/send-all-results-whatsapp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
-                });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Failed to send test results on WhatsApp.');
-                }
-                alert(data.message || 'All test results sent on WhatsApp.');
-            } catch (err) {
-                alert('WhatsApp Send Error: ' + err.message);
-            } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = origHtml;
-                }
-            }
-        }
-    </script>
-    <%- include('partials/sidebar_end') %>
+        </script>
+        <%- include('partials/sidebar_end') %>
 </body>
 
 </html>

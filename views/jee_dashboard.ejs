@@ -662,6 +662,12 @@
                                             <%= f.count || 0 %> <%= (f.count === 1) ? 'Paper' : 'Papers' %>
                                         </span>
                                         <% if (currentUser && currentUser.role === 'admin') { %>
+                                            <button type="button" class="btn-card-del-folder" style="color: #475569;" onclick="event.stopPropagation(); openEditFolderModal('<%= f._id %>', '<%= f.name.replace(/'/g, "\\'") %>', '<%= (f.description || '').replace(/'/g, "\\'") %>')" title="Edit this folder">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                </svg>
+                                            </button>
                                             <button type="button" class="btn-card-del-folder" onclick="event.stopPropagation(); deleteFolder('<%= f._id %>', '<%= f.name.replace(/'/g, "\\'") %>')" title="Delete this folder">
                                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                     <polyline points="3 6 5 6 21 6"></polyline>
@@ -885,6 +891,14 @@
                                         </svg>
                                         OMR
                                     </a>
+
+                                    <button type="button" class="btn-action-pill" style="background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE;" onclick="openEditJeePaperModal('<%= pIdStr %>', '<%= paper.title.replace(/'/g, "\\'") %>', '<%= (paper.subject || 'Physics, Chemistry, Mathematics').replace(/'/g, "\\'") %>', '<%= paperCat.replace(/'/g, "\\'") %>', '<%= paper.total_questions || paper.numQuestions || 75 %>', '<%= paper.max_marks || 300 %>')" title="Edit test details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                        </svg>
+                                        Edit
+                                    </button>
 
                                     <button type="button" class="btn-action-pill btn-act-migrate" onclick="openMigrateModal('<%= pIdStr %>', '<%= paper.title.replace(/'/g, "\\'") %>', '<%= paperCat.replace(/'/g, "\\'") %>')" title="Move / Migrate this paper to another Section / Batch / Folder">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
