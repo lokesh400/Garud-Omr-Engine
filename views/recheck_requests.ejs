@@ -62,8 +62,7 @@
                             <th>Student</th>
                             <th>Paper</th>
                             <th>Q#</th>
-                            <th>Claimed</th>
-                            <th>Reason</th>
+                            <th>Reported Option</th>
                             <th>Status</th>
                             <th style="text-align: right;">Actions</th>
                         </tr>
@@ -81,8 +80,7 @@
                                     </a>
                                 </td>
                                 <td><strong>Q<%= r.questionNumber %></strong></td>
-                                <td><%= r.claimedAnswer || '-' %></td>
-                                <td style="max-width: 300px;"><%= r.reason %>
+                                <td><strong><%= r.claimedAnswer || '-' %></strong>
                                     <% if (r.adminNote) { %>
                                         <div style="margin-top: 4px; font-size: 0.76rem; color: #475569;"><strong>Note:</strong> <%= r.adminNote %></div>
                                     <% } %>
@@ -90,8 +88,8 @@
                                 <td><span class="rc-badge rc-<%= r.status %>"><%= r.status %></span></td>
                                 <td style="text-align: right; white-space: nowrap;">
                                     <% if (r.status === 'pending') { %>
-                                        <button type="button" class="btn btn-primary btn-sm" onclick="resolveRecheck('<%= r._id %>', 'approved')">Approve</button>
-                                        <button type="button" class="btn btn-secondary btn-sm" style="color: #DC2626;" onclick="resolveRecheck('<%= r._id %>', 'rejected')">Reject</button>
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="resolveRecheck('<%= r.rowIndex %>', 'approved')">Approve</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" style="color: #DC2626;" onclick="resolveRecheck('<%= r.rowIndex %>', 'rejected')">Reject</button>
                                     <% } else { %>
                                         <span style="font-size: 0.76rem; color: #64748B;">Resolved</span>
                                     <% } %>

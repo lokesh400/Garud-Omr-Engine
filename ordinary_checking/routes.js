@@ -11,6 +11,11 @@ const {
     getEnvUrl,
     syncPapersFromSheet,
     getAllPapers,
+    getAllFolders,
+    addFolder,
+    renameFolder,
+    removeFolder,
+    movePaperToFolder,
     getPaperById,
     getActiveConfig,
     setActivePaper,
@@ -38,15 +43,47 @@ router.get('/', async (req, res) => {
         console.warn('[Ordinary Checker] Notice syncing on index load:', e.message);
     }
     const papers = getAllPapers();
+    const folders = getAllFolders();
     const activePaper = getActiveConfig();
     res.render(path.join(__dirname, 'views', 'index.ejs'), {
         config: activePaper,
         papers: papers,
+        folders: folders,
         envUrl: getEnvUrl(),
         message: req.query.message || null,
         error: req.query.error || null,
         appsScriptCode
     });
+});
+
+// Folder Management APIs for Ordinary Portal
+router.post('/folders', (req, res) => {
+    const name = String((req.body && req.body.name) || '').trim();
+    if (!name) return res.status(400).json({ success: false, error: 'Folder name is required.' });
+    addFolder(name);
+    return res.json({ success: true, folders: getAllFolders() });
+});
+
+router.put('/folders', (req, res) => {
+    const oldName = String((req.body && req.body.oldName) || '').trim();
+    const newName = String((req.body && req.body.newName) || '').trim();
+    if (!oldName || !newName) return res.status(400).json({ success: false, error: 'Both old and new folder names are required.' });
+    renameFolder(oldName, newName);
+    return res.json({ success: true, folders: getAllFolders() });
+});
+
+router.delete('/folders', (req, res) => {
+    const name = String((req.body && req.body.name) || '').trim();
+    if (!name) return res.status(400).json({ success: false, error: 'Folder name is required.' });
+    removeFolder(name);
+    return res.json({ success: true, folders: getAllFolders() });
+});
+
+router.post('/paper/:id/move-folder', (req, res) => {
+    const folder = String((req.body && req.body.folder) || 'General').trim() || 'General';
+    const moved = movePaperToFolder(req.params.id, folder);
+    if (!moved) return res.status(404).json({ success: false, error: 'Paper not found.' });
+    return res.json({ success: true, paper: moved, folders: getAllFolders() });
 });
 
 // 2. Create Paper Form

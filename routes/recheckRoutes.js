@@ -1,89 +1,115 @@
 const express = require('express');
 const router = express.Router();
-const RecheckRequest = require('../models/RecheckRequest');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-const { isValidMongoId } = require('../utils/security');
+const { getEnvUrl } = require('../ordinary_checking/googleSheetService');
 
-// Submit a new OMR recheck / doubt request (student or staff)
+function getSheetUrl() {
+    return getEnvUrl();
+}
+
+// Submit a new OMR Question Report directly to Google Sheets (zero DB storage)
 router.post('/recheck-requests', requireAuth, async (req, res) => {
     try {
+        const sheetUrl = getSheetUrl();
+        if (!sheetUrl || !sheetUrl.includes('script.google.com/macros/s/')) {
+            return res.status(503).json({ success: false, error: 'Google Sheet URL is not configured.' });
+        }
         const user = req.user || (req.session && req.session.user) || {};
         const paperId = String((req.body && req.body.paperId) || '').trim();
         const paperTitle = String((req.body && req.body.paperTitle) || '').trim();
-        const submissionId = String((req.body && req.body.submissionId) || '').trim();
         const rollNumber = String((user.role === 'student' ? (user.rollnumber || user.username) : (req.body && req.body.rollNumber)) || '').trim();
         const studentName = String(user.fullName || user.username || (req.body && req.body.studentName) || '').trim();
         const questionNumber = Number(req.body && req.body.questionNumber);
-        const claimedAnswer = String((req.body && req.body.claimedAnswer) || '').trim();
-        const reason = String((req.body && req.body.reason) || '').trim();
+        const claimedAnswer = String((req.body && req.body.claimedAnswer) || '').trim().toUpperCase();
 
-        if (!paperId || !rollNumber || !Number.isInteger(questionNumber) || questionNumber < 1 || !reason) {
-            return res.status(400).json({ success: false, error: 'Paper, roll number, valid question number, and reason are required.' });
+        if (!paperId || !rollNumber || !Number.isInteger(questionNumber) || questionNumber < 1 || !['A', 'B', 'C', 'D', 'BONUS'].includes(claimedAnswer)) {
+            return res.status(400).json({ success: false, error: 'Valid paper, question number, and one option (A, B, C, D, or BONUS) are required.' });
         }
 
-        const doc = await RecheckRequest.create({
-            paperId,
-            paperTitle,
-            submissionId,
-            rollNumber,
-            studentName,
-            questionNumber,
-            claimedAnswer,
-            reason
+        const response = await fetch(sheetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'saveReport',
+                paperId,
+                paperTitle,
+                rollNumber,
+                studentName,
+                questionNumber,
+                claimedAnswer
+            }),
+            signal: AbortSignal.timeout(15000)
         });
+        const data = await response.json();
+        if (!response.ok || !data || !data.success) {
+            throw new Error((data && data.error) || 'Google Sheet did not accept the report.');
+        }
 
-        return res.json({ success: true, request: doc });
+        return res.json({ success: true, message: 'Report recorded in Google Sheets.' });
     } catch (err) {
-        return res.status(500).json({ success: false, error: err.message || 'Could not submit recheck request.' });
+        return res.status(500).json({ success: false, error: err.message || 'Could not submit report.' });
     }
 });
 
-// Admin Review Queue page
+// Admin Review Queue page (loaded directly from Google Sheets)
 router.get('/recheck-requests', requireAdmin, async (req, res) => {
     try {
         const statusFilter = String(req.query.status || 'all').toLowerCase();
-        const query = ['pending', 'approved', 'rejected'].includes(statusFilter) ? { status: statusFilter } : {};
-        const requests = await RecheckRequest.find(query).sort({ status: 1, createdAt: -1 }).lean();
+        const sheetUrl = getSheetUrl();
+        let allReports = [];
+        if (sheetUrl && sheetUrl.includes('script.google.com/macros/s/')) {
+            const sep = sheetUrl.includes('?') ? '&' : '?';
+            const response = await fetch(`${sheetUrl}${sep}action=getReports`, {
+                headers: { 'User-Agent': 'OMR-Checker/1.0' },
+                signal: AbortSignal.timeout(12000)
+            });
+            const data = await response.json();
+            if (data && data.success && Array.isArray(data.reports)) {
+                allReports = data.reports.reverse();
+            }
+        }
         const counts = {
-            all: await RecheckRequest.countDocuments(),
-            pending: await RecheckRequest.countDocuments({ status: 'pending' }),
-            approved: await RecheckRequest.countDocuments({ status: 'approved' }),
-            rejected: await RecheckRequest.countDocuments({ status: 'rejected' })
+            all: allReports.length,
+            pending: allReports.filter(r => r.status === 'pending').length,
+            approved: allReports.filter(r => r.status === 'approved').length,
+            rejected: allReports.filter(r => r.status === 'rejected').length
         };
+        const requests = ['pending', 'approved', 'rejected'].includes(statusFilter)
+            ? allReports.filter(r => r.status === statusFilter)
+            : allReports;
+
         res.render('recheck_requests', { requests, counts, statusFilter });
     } catch (err) {
-        res.status(500).send('Error loading recheck requests: ' + err.message);
+        res.status(500).send('Error loading reports from Google Sheets: ' + err.message);
     }
 });
 
-// Resolve a recheck request (approve or reject)
-router.post('/recheck-requests/:id/resolve', requireAdmin, async (req, res) => {
+// Resolve a report directly in Google Sheets by rowIndex
+router.post('/recheck-requests/:rowIndex/resolve', requireAdmin, async (req, res) => {
     try {
-        if (!isValidMongoId(req.params.id)) {
-            return res.status(400).json({ success: false, error: 'Invalid request ID.' });
+        const rowIndex = Number(req.params.rowIndex);
+        if (!Number.isInteger(rowIndex) || rowIndex < 2) {
+            return res.status(400).json({ success: false, error: 'Invalid sheet row index.' });
         }
         const status = String((req.body && req.body.status) || '').trim().toLowerCase();
         if (!['approved', 'rejected'].includes(status)) {
             return res.status(400).json({ success: false, error: 'Status must be approved or rejected.' });
         }
         const adminNote = String((req.body && req.body.adminNote) || '').trim();
-        const user = req.user || (req.session && req.session.user) || {};
-        const updated = await RecheckRequest.findByIdAndUpdate(
-            req.params.id,
-            {
-                status,
-                adminNote,
-                resolvedBy: user.fullName || user.username || 'admin',
-                resolvedAt: new Date()
-            },
-            { new: true }
-        );
-        if (!updated) {
-            return res.status(404).json({ success: false, error: 'Recheck request not found.' });
+        const sheetUrl = getSheetUrl();
+        const response = await fetch(sheetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'resolveReport', rowIndex, status, adminNote }),
+            signal: AbortSignal.timeout(15000)
+        });
+        const data = await response.json();
+        if (!response.ok || !data || !data.success) {
+            throw new Error((data && data.error) || 'Could not update report in Google Sheets.');
         }
-        return res.json({ success: true, request: updated });
+        return res.json({ success: true });
     } catch (err) {
-        return res.status(500).json({ success: false, error: err.message || 'Could not update request.' });
+        return res.status(500).json({ success: false, error: err.message || 'Could not update report.' });
     }
 });
 

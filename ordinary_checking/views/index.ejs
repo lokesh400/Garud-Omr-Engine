@@ -674,16 +674,27 @@
 
                             <%
                                 const _ordFolders = {};
+                                ((typeof folders !== 'undefined' && Array.isArray(folders)) ? folders : []).forEach(function(fn) {
+                                    _ordFolders[fn] = 0;
+                                });
                                 (papers || []).forEach(function(p) {
                                     const fName = (p.subject || 'General').trim() || 'General';
                                     _ordFolders[fName] = (_ordFolders[fName] || 0) + 1;
                                 });
                                 const _ordFolderNames = Object.keys(_ordFolders).sort();
                             %>
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                                <div id="ordFolderBreadcrumb" style="display: flex; align-items: center; gap: 8px;">
+                                    <button type="button" id="ordBackToFoldersBtn" onclick="openOrdFolderView(null)" style="display: none; padding: 6px 12px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font-size: 0.82rem; font-weight: 700; cursor: pointer;">&larr; All Folders</button>
+                                    <span id="ordCurrentFolderTitle" style="font-size: 0.92rem; font-weight: 800; color: #0F172A;">Folders</span>
+                                </div>
+                                <button type="button" class="btn btn-outline" onclick="createOrdFolder()" style="font-size: 0.82rem; padding: 6px 12px;">+ New Folder</button>
+                            </div>
+
                             <!-- Folder Structure Strip (JEE Portal Style) -->
                             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin-bottom: 1.5rem;" id="ordinaryFoldersBar">
-                                <button type="button" class="ord-folder-card is-selected" data-folder="all" onclick="selectOrdFolder('all', this)"
-                                    style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 1.25rem; border-radius: 14px; border: 1.5px solid #2563EB; background: #F8FBFF; color: #0F172A; cursor: pointer; text-align: left; font-family: inherit; box-shadow: 0 2px 8px rgba(37,99,235,0.08); transition: all 150ms ease;">
+                                <div class="ord-folder-card" data-folder="all" onclick="openOrdFolderView('all')"
+                                    style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 1.25rem; border-radius: 14px; border: 1.5px solid #E2E8F0; background: #FFFFFF; color: #0F172A; cursor: pointer; text-align: left; font-family: inherit; box-shadow: 0 1px 3px rgba(15,23,42,0.04); transition: all 150ms ease;">
                                     <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
                                         <span style="width: 42px; height: 42px; border-radius: 10px; background: #ECFDF5; color: #059669; display: inline-flex; align-items: center; justify-content: center;">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
@@ -694,18 +705,24 @@
                                         <div style="font-size: 1.05rem; font-weight: 800; color: #0F172A;">All Assessment Papers</div>
                                         <div style="font-size: 0.8rem; color: #64748B; margin-top: 3px;">Combined overview of all Ordinary Portal tests.</div>
                                     </div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 10px; border-top: 1px solid #E2E8F0; font-size: 0.82rem; font-weight: 700; color: #2563EB;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 10px; border-top: 1px solid #F1F5F9; font-size: 0.82rem; font-weight: 700; color: #2563EB;">
                                         <span>Open All Papers</span><span>&rarr;</span>
                                     </div>
-                                </button>
+                                </div>
                                 <% _ordFolderNames.forEach(function(fn) { %>
-                                    <button type="button" class="ord-folder-card" data-folder="<%= fn.toLowerCase() %>" onclick="selectOrdFolder(this.dataset.folder, this)"
+                                    <div class="ord-folder-card" data-folder="<%= fn %>" onclick="openOrdFolderView(this.dataset.folder)"
                                         style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 1.25rem; border-radius: 14px; border: 1.5px solid #E2E8F0; background: #FFFFFF; color: #0F172A; cursor: pointer; text-align: left; font-family: inherit; box-shadow: 0 1px 3px rgba(15,23,42,0.04); transition: all 150ms ease;">
-                                        <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
-                                            <span style="width: 42px; height: 42px; border-radius: 10px; background: #EFF6FF; color: #2563EB; display: inline-flex; align-items: center; justify-content: center;">
+                                        <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%; gap: 8px;">
+                                            <span style="width: 42px; height: 42px; border-radius: 10px; background: #EFF6FF; color: #2563EB; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                                             </span>
-                                            <span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;"><%= _ordFolders[fn] %> Papers</span>
+                                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;" onclick="event.stopPropagation();">
+                                                <span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;"><%= _ordFolders[fn] %> Papers</span>
+                                                <% if (fn !== 'General') { %>
+                                                    <button type="button" title="Rename folder" data-folder="<%= fn %>" onclick="renameOrdFolder(this.dataset.folder)" style="border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155; border-radius: 6px; padding: 3px 6px; font-size: 0.72rem; cursor: pointer;">&#9998;</button>
+                                                    <button type="button" title="Delete folder" data-folder="<%= fn %>" onclick="deleteOrdFolder(this.dataset.folder)" style="border: 1px solid #FECACA; background: #FEF2F2; color: #DC2626; border-radius: 6px; padding: 3px 6px; font-size: 0.72rem; cursor: pointer;">&#128465;</button>
+                                                <% } %>
+                                            </div>
                                         </div>
                                         <div>
                                             <div style="font-size: 1.05rem; font-weight: 800; color: #0F172A;"><%= fn %></div>
@@ -714,28 +731,76 @@
                                         <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 10px; border-top: 1px solid #F1F5F9; font-size: 0.82rem; font-weight: 700; color: #2563EB;">
                                             <span>Open Folder</span><span>&rarr;</span>
                                         </div>
-                                    </button>
+                                    </div>
                                 <% }); %>
                             </div>
+
                             <script>
-                                function selectOrdFolder(folder, btn) {
-                                    document.querySelectorAll('#ordinaryFoldersBar .ord-folder-card').forEach(b => {
-                                        b.style.borderColor = '#E2E8F0';
-                                        b.style.background = '#FFFFFF';
-                                        b.style.color = '#0F172A';
-                                        b.classList.remove('is-selected');
-                                    });
-                                    if (btn) {
-                                        btn.style.borderColor = '#2563EB';
-                                        btn.style.background = '#EFF6FF';
-                                        btn.style.color = '#1D4ED8';
-                                        btn.classList.add('is-selected');
+                                const ORD_FOLDERS = <%- JSON.stringify(_ordFolderNames) %>;
+                                function openOrdFolderView(folderName) {
+                                    const foldersBar = document.getElementById('ordinaryFoldersBar');
+                                    const papersGrid = document.getElementById('papersGrid');
+                                    const backBtn = document.getElementById('ordBackToFoldersBtn');
+                                    const titleEl = document.getElementById('ordCurrentFolderTitle');
+                                    if (!folderName) {
+                                        foldersBar.style.display = 'grid';
+                                        papersGrid.style.display = 'none';
+                                        backBtn.style.display = 'none';
+                                        titleEl.textContent = 'Folders';
+                                        return;
                                     }
+                                    foldersBar.style.display = 'none';
+                                    papersGrid.style.display = 'grid';
+                                    backBtn.style.display = 'inline-flex';
+                                    titleEl.textContent = folderName === 'all' ? 'All Assessment Papers' : folderName;
+                                    const target = folderName.toLowerCase();
                                     document.querySelectorAll('#papersGrid .ordinary-paper-card').forEach(card => {
                                         const subj = (card.getAttribute('data-subject') || 'general').trim() || 'general';
-                                        card.style.display = (folder === 'all' || subj === folder) ? '' : 'none';
+                                        card.style.display = (target === 'all' || subj === target) ? '' : 'none';
                                     });
                                 }
+                                async function createOrdFolder() {
+                                    const name = (prompt('New folder name:') || '').trim();
+                                    if (!name) return;
+                                    const res = await fetch('/ordinary/folders', {
+                                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ name })
+                                    });
+                                    const data = await res.json();
+                                    if (!res.ok || !data.success) return alert(data.error || 'Could not create folder');
+                                    window.location.reload();
+                                }
+                                async function renameOrdFolder(oldName) {
+                                    const newName = (prompt('Rename folder:', oldName) || '').trim();
+                                    if (!newName || newName === oldName) return;
+                                    const res = await fetch('/ordinary/folders', {
+                                        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ oldName, newName })
+                                    });
+                                    const data = await res.json();
+                                    if (!res.ok || !data.success) return alert(data.error || 'Could not rename folder');
+                                    window.location.reload();
+                                }
+                                async function deleteOrdFolder(name) {
+                                    if (!confirm(`Delete folder "${name}"? Papers inside will move to General.`)) return;
+                                    const res = await fetch('/ordinary/folders', {
+                                        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ name })
+                                    });
+                                    const data = await res.json();
+                                    if (!res.ok || !data.success) return alert(data.error || 'Could not delete folder');
+                                    window.location.reload();
+                                }
+                                async function moveOrdPaperFolder(paperId, folder) {
+                                    const res = await fetch('/ordinary/paper/' + encodeURIComponent(paperId) + '/move-folder', {
+                                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ folder })
+                                    });
+                                    const data = await res.json();
+                                    if (!res.ok || !data.success) return alert(data.error || 'Could not move paper');
+                                    window.location.reload();
+                                }
+                                document.addEventListener('DOMContentLoaded', () => openOrdFolderView(null));
                             </script>
 
                             <!-- Papers Grid -->
@@ -811,6 +876,15 @@
                                                     style="display: flex; align-items: center; justify-content: space-between;">
                                                     <span style="color: #64748B;">Results Tab:</span>
                                                     <code>Results - <%= p.title %></code>
+                                                </div>
+                                                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #E2E8F0;">
+                                                    <span style="color: #64748B;">Folder:</span>
+                                                    <select data-paper-id="<%= p.id %>" onchange="moveOrdPaperFolder(this.dataset.paperId, this.value)"
+                                                        style="padding: 2px 6px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.74rem; font-weight: 600; color: #0F172A; background: #FFFFFF; max-width: 170px;">
+                                                        <% _ordFolderNames.forEach(function(fn) { %>
+                                                            <option value="<%= fn %>" <%= ((p.subject || 'General').trim() || 'General').toLowerCase() === fn.toLowerCase() ? 'selected' : '' %>><%= fn %></option>
+                                                        <% }); %>
+                                                    </select>
                                                 </div>
                                             </div>
                                         </div>

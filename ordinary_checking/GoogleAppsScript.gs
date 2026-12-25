@@ -35,6 +35,38 @@ function doGet(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var param = (e && e.parameter) ? e.parameter : {};
 
+    // Return all OMR Question Reports from dedicated "Reports" sheet tab
+    if (param.action === 'getReports') {
+      var repSheet = ss.getSheetByName("Reports");
+      if (!repSheet || repSheet.getLastRow() <= 1) {
+        return ContentService.createTextOutput(JSON.stringify({
+          success: true,
+          reports: []
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+      var repVals = repSheet.getDataRange().getValues();
+      var reportsOut = [];
+      for (var repi = 1; repi < repVals.length; repi++) {
+        var rr = repVals[repi];
+        reportsOut.push({
+          rowIndex: repi + 1,
+          timestamp: rr[0] || "",
+          paperId: String(rr[1] || ""),
+          paperTitle: String(rr[2] || ""),
+          rollNumber: String(rr[3] || ""),
+          studentName: String(rr[4] || ""),
+          questionNumber: Number(rr[5]) || 0,
+          claimedAnswer: String(rr[6] || ""),
+          status: String(rr[7] || "pending").toLowerCase(),
+          adminNote: String(rr[8] || "")
+        });
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        reports: reportsOut
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     // Return evaluated results for a specific paper tab
     if (param.action === 'getResults') {
       var targetTitle = String(param.paperTitle || param.title || "").trim();
@@ -313,6 +345,51 @@ function doPost(e) {
         success: true,
         message: "Deleted paper '" + delTitle + "' and its results tabs.",
         deletedSheets: deletedSheets
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // =============================================================
+    // ACTION 1C: SAVE / RESOLVE OMR QUESTION REPORTS (SHEETS ONLY)
+    // =============================================================
+    if (payload.action === 'saveReport') {
+      var repSheet = ss.getSheetByName("Reports");
+      if (!repSheet) {
+        repSheet = ss.insertSheet("Reports");
+        repSheet.appendRow(["Timestamp", "Paper ID", "Paper Title", "Roll Number", "Student Name", "Question No", "Reported Option", "Status", "Admin Note"]);
+        repSheet.getRange(1, 1, 1, 9).setFontWeight("bold").setBackground("#1E293B").setFontColor("#FFFFFF");
+        repSheet.setFrozenRows(1);
+      }
+      repSheet.appendRow([
+        new Date().toLocaleString(),
+        String(payload.paperId || ""),
+        String(payload.paperTitle || ""),
+        String(payload.rollNumber || ""),
+        String(payload.studentName || ""),
+        Number(payload.questionNumber) || 0,
+        String(payload.claimedAnswer || ""),
+        "pending",
+        ""
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        message: "Report saved to Google Sheets."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (payload.action === 'resolveReport') {
+      var resRepSheet = ss.getSheetByName("Reports");
+      var rowIdx = Number(payload.rowIndex);
+      if (!resRepSheet || !rowIdx || rowIdx < 2 || rowIdx > resRepSheet.getLastRow()) {
+        return ContentService.createTextOutput(JSON.stringify({
+          success: false,
+          error: "Report row not found."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+      resRepSheet.getRange(rowIdx, 8).setValue(String(payload.status || "approved").toLowerCase());
+      resRepSheet.getRange(rowIdx, 9).setValue(String(payload.adminNote || ""));
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        message: "Report updated in Google Sheets."
       })).setMimeType(ContentService.MimeType.JSON);
     }
 

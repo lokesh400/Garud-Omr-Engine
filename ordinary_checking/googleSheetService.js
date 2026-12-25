@@ -18,9 +18,70 @@ function getEnvUrl() {
 
 // In-memory runtime cache (Never written to disk)
 let inMemoryPapers = [];
+let inMemoryFolders = [];
 let inMemoryActivePaperId = '';
 let inMemoryResults = {};
 let lastSyncTimestamp = 0;
+
+function getAllFolders() {
+    const set = new Set(['General', ...inMemoryFolders]);
+    inMemoryPapers.forEach(p => {
+        const name = String(p.subject || 'General').trim() || 'General';
+        set.add(name);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+
+function addFolder(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return null;
+    if (!inMemoryFolders.some(f => f.toLowerCase() === clean.toLowerCase())) {
+        inMemoryFolders.push(clean);
+    }
+    return clean;
+}
+
+function renameFolder(oldName, newName) {
+    const oldClean = String(oldName || '').trim();
+    const newClean = String(newName || '').trim();
+    if (!oldClean || !newClean) return false;
+    inMemoryFolders = inMemoryFolders.filter(f => f.toLowerCase() !== oldClean.toLowerCase());
+    if (!inMemoryFolders.some(f => f.toLowerCase() === newClean.toLowerCase())) {
+        inMemoryFolders.push(newClean);
+    }
+    inMemoryPapers.forEach(p => {
+        if ((p.subject || 'General').trim().toLowerCase() === oldClean.toLowerCase()) {
+            p.subject = newClean;
+        }
+    });
+    return true;
+}
+
+function removeFolder(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return false;
+    inMemoryFolders = inMemoryFolders.filter(f => f.toLowerCase() !== clean.toLowerCase());
+    inMemoryPapers.forEach(p => {
+        if ((p.subject || 'General').trim().toLowerCase() === clean.toLowerCase()) {
+            p.subject = 'General';
+        }
+    });
+    return true;
+}
+
+function movePaperToFolder(paperId, folderName) {
+    const targetFolder = String(folderName || 'General').trim() || 'General';
+    const cleanId = String(paperId || '').trim().toLowerCase();
+    const found = inMemoryPapers.find(p =>
+        (p.id && p.id.toLowerCase() === cleanId) ||
+        (p._id && p._id.toLowerCase() === cleanId) ||
+        (p.title && p.title.toLowerCase() === cleanId)
+    );
+    if (!found) return null;
+    found.subject = targetFolder;
+    addFolder(targetFolder);
+    return found;
+}
 
 function createDefaultFallbackPaper() {
     return {
@@ -511,6 +572,11 @@ module.exports = {
     getEnvUrl,
     syncPapersFromSheet,
     getAllPapers,
+    getAllFolders,
+    addFolder,
+    renameFolder,
+    removeFolder,
+    movePaperToFolder,
     getPaperById,
     getActiveConfig,
     setActivePaper,
