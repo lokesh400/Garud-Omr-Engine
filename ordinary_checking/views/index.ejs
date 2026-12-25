@@ -672,6 +672,72 @@
                                 </div>
                             </div>
 
+                            <%
+                                const _ordFolders = {};
+                                (papers || []).forEach(function(p) {
+                                    const fName = (p.subject || 'General').trim() || 'General';
+                                    _ordFolders[fName] = (_ordFolders[fName] || 0) + 1;
+                                });
+                                const _ordFolderNames = Object.keys(_ordFolders).sort();
+                            %>
+                            <!-- Folder Structure Strip (JEE Portal Style) -->
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin-bottom: 1.5rem;" id="ordinaryFoldersBar">
+                                <button type="button" class="ord-folder-card is-selected" data-folder="all" onclick="selectOrdFolder('all', this)"
+                                    style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 1.25rem; border-radius: 14px; border: 1.5px solid #2563EB; background: #F8FBFF; color: #0F172A; cursor: pointer; text-align: left; font-family: inherit; box-shadow: 0 2px 8px rgba(37,99,235,0.08); transition: all 150ms ease;">
+                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
+                                        <span style="width: 42px; height: 42px; border-radius: 10px; background: #ECFDF5; color: #059669; display: inline-flex; align-items: center; justify-content: center;">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                                        </span>
+                                        <span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;"><%= (papers || []).length %> Papers</span>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 1.05rem; font-weight: 800; color: #0F172A;">All Assessment Papers</div>
+                                        <div style="font-size: 0.8rem; color: #64748B; margin-top: 3px;">Combined overview of all Ordinary Portal tests.</div>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 10px; border-top: 1px solid #E2E8F0; font-size: 0.82rem; font-weight: 700; color: #2563EB;">
+                                        <span>Open All Papers</span><span>&rarr;</span>
+                                    </div>
+                                </button>
+                                <% _ordFolderNames.forEach(function(fn) { %>
+                                    <button type="button" class="ord-folder-card" data-folder="<%= fn.toLowerCase() %>" onclick="selectOrdFolder(this.dataset.folder, this)"
+                                        style="display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 1.25rem; border-radius: 14px; border: 1.5px solid #E2E8F0; background: #FFFFFF; color: #0F172A; cursor: pointer; text-align: left; font-family: inherit; box-shadow: 0 1px 3px rgba(15,23,42,0.04); transition: all 150ms ease;">
+                                        <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
+                                            <span style="width: 42px; height: 42px; border-radius: 10px; background: #EFF6FF; color: #2563EB; display: inline-flex; align-items: center; justify-content: center;">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                                            </span>
+                                            <span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;"><%= _ordFolders[fn] %> Papers</span>
+                                        </div>
+                                        <div>
+                                            <div style="font-size: 1.05rem; font-weight: 800; color: #0F172A;"><%= fn %></div>
+                                            <div style="font-size: 0.8rem; color: #64748B; margin-top: 3px;">Assessment tests, answer keys &amp; results</div>
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 10px; border-top: 1px solid #F1F5F9; font-size: 0.82rem; font-weight: 700; color: #2563EB;">
+                                            <span>Open Folder</span><span>&rarr;</span>
+                                        </div>
+                                    </button>
+                                <% }); %>
+                            </div>
+                            <script>
+                                function selectOrdFolder(folder, btn) {
+                                    document.querySelectorAll('#ordinaryFoldersBar .ord-folder-card').forEach(b => {
+                                        b.style.borderColor = '#E2E8F0';
+                                        b.style.background = '#FFFFFF';
+                                        b.style.color = '#0F172A';
+                                        b.classList.remove('is-selected');
+                                    });
+                                    if (btn) {
+                                        btn.style.borderColor = '#2563EB';
+                                        btn.style.background = '#EFF6FF';
+                                        btn.style.color = '#1D4ED8';
+                                        btn.classList.add('is-selected');
+                                    }
+                                    document.querySelectorAll('#papersGrid .ordinary-paper-card').forEach(card => {
+                                        const subj = (card.getAttribute('data-subject') || 'general').trim() || 'general';
+                                        card.style.display = (folder === 'all' || subj === folder) ? '' : 'none';
+                                    });
+                                }
+                            </script>
+
                             <!-- Papers Grid -->
                             <main class="ordinary-papers-grid" id="papersGrid">
                                 <% (papers || []).forEach(function(p) { %>

@@ -713,6 +713,110 @@
                         </div>
                     <% } %>
 
+                                    <% if (!(paper && (paper.is_jee || String(paper.exam_type || '').toLowerCase().includes('jee')))) { %>
+                                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 10px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;">
+                                            <div style="font-size: 0.82rem; color: #475569;">
+                                                <strong>Bulk Import Answer Key:</strong> Upload a CSV file (<code>question,answer</code> e.g. <code>1,A</code>, <code>2,C</code>, <code>3,BONUS</code>).
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 8px;">
+                                                <input type="file" id="neetCsvKeyInput" accept=".csv,.txt" style="display: none;" onchange="importMainKeyCsv(event);">
+                                                <button type="button" class="btn btn-secondary btn-sm" onclick="downloadMainKeyTemplate();">
+                                                    Download Template
+                                                </button>
+                                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('neetCsvKeyInput').click();">
+                                                    Import CSV
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <script>
+                                            function downloadMainKeyTemplate() {
+                                                const count = <%= Number(totalQ) || 180 %>;
+                                                const lines = ['question,answer'];
+                                                for (let i = 1; i <= count; i++) lines.push(`${i},`);
+                                                const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                                                const a = document.createElement('a');
+                                                a.href = URL.createObjectURL(blob);
+                                                a.download = 'answer_key_template.csv';
+                                                a.click();
+                                                URL.revokeObjectURL(a.href);
+                                            }
+                                            function showMainImportedKeyPreview(items, summary) {
+                                                let modal = document.getElementById('importedKeyPreviewModal');
+                                                if (!modal) {
+                                                    modal = document.createElement('div');
+                                                    modal.id = 'importedKeyPreviewModal';
+                                                    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:1300;align-items:center;justify-content:center;padding:16px;';
+                                                    modal.innerHTML = `
+                                                        <div style="background:#fff;border-radius:14px;width:100%;max-width:680px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,0.25);overflow:hidden;">
+                                                            <div style="padding:14px 18px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+                                                                <div>
+                                                                    <h3 style="margin:0;font-size:16px;font-weight:800;color:#0F172A;">Uploaded Answer Key Preview</h3>
+                                                                    <div id="importedKeyPreviewSummary" style="font-size:12px;color:#64748B;margin-top:2px;"></div>
+                                                                </div>
+                                                                <button type="button" onclick="document.getElementById('importedKeyPreviewModal').style.display='none';" style="background:none;border:none;font-size:22px;color:#64748B;cursor:pointer;">&times;</button>
+                                                            </div>
+                                                            <div id="importedKeyPreviewBody" style="padding:14px 18px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;"></div>
+                                                            <div style="padding:12px 18px;border-top:1px solid #E2E8F0;display:flex;justify-content:flex-end;">
+                                                                <button type="button" onclick="document.getElementById('importedKeyPreviewModal').style.display='none';" style="padding:7px 16px;border:none;border-radius:8px;background:#2563EB;color:#fff;font-weight:700;cursor:pointer;">Close</button>
+                                                            </div>
+                                                        </div>`;
+                                                    document.body.appendChild(modal);
+                                                }
+                                                document.getElementById('importedKeyPreviewSummary').textContent = summary;
+                                                document.getElementById('importedKeyPreviewBody').innerHTML = items.map(it =>
+                                                    `<div style="padding:6px 8px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;text-align:center;font-size:12px;"><strong>Q${it.q}</strong>: <span style="color:#1D4ED8;font-weight:700;">${it.ans}</span></div>`
+                                                ).join('');
+                                                modal.style.display = 'flex';
+                                            }
+                                            function importMainKeyCsv(event) {
+                                                const file = event.target.files && event.target.files[0];
+                                                if (!file) return;
+                                                const reader = new FileReader();
+                                                reader.onload = function(e) {
+                                                    const text = String(e.target.result || '');
+                                                    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                                                    const previewItems = [];
+                                                    let imported = 0;
+                                                    let skipped = 0;
+                                                    lines.forEach(line => {
+                                                        const m = line.match(/^\s*"?(\d+)"?\s*[,;\t:\s]\s*(.+)$/);
+                                                        if (!m) {
+                                                            if (/^\s*(q|question)/i.test(line)) return;
+                                                            skipped++; return;
+                                                        }
+                                                        const qNum = parseInt(m[1], 10);
+                                                        if (isNaN(qNum) || qNum < 1) return;
+                                                        const raw = m[2].replace(/^["']|["']$/g, '').trim().toLowerCase();
+                                                        if (!raw) return;
+                                                        let ans = '';
+                                                        if (raw === '*' || raw === 'bonus' || raw === 'bouns') {
+                                                            ans = 'BONUS';
+                                                        } else {
+                                                            const letters = [...new Set((raw.match(/[abcd]/g) || []).map(c => c.toUpperCase()))].sort();
+                                                            if (letters.length === 0) { skipped++; return; }
+                                                            ans = letters[0];
+                                                        }
+                                                        const radio = document.querySelector(`#answerKeyForm input[type="radio"][name="q${qNum}"][value="${ans}"]`)
+                                                            || document.querySelector(`#answerKeyForm input[type="radio"][name="answer_${qNum}"][value="${ans}"]`)
+                                                            || document.querySelector(`#answerKeyForm input[type="radio"][name="${qNum}"][value="${ans}"]`);
+                                                        if (radio) {
+                                                            radio.checked = true;
+                                                            radio.dispatchEvent(new Event('change', { bubbles: true }));
+                                                            previewItems.push({ q: qNum, ans });
+                                                            imported++;
+                                                        } else {
+                                                            skipped++;
+                                                        }
+                                                    });
+                                                    previewItems.sort((a, b) => a.q - b.q);
+                                                    showMainImportedKeyPreview(previewItems, `Imported ${imported} answer(s) into the grid.${skipped > 0 ? ' Skipped ' + skipped + ' row(s).' : ''} Click Save Answer Key to apply.`);
+                                                    event.target.value = '';
+                                                };
+                                                reader.readAsText(file);
+                                            }
+                                        </script>
+                                    <% } %>
+
                                     <form action="/paper/<%= encodedId %>/answerkey" method="POST" id="answerKeyForm">
                                         <div class="omr-grid-container" id="answerGrid">
                                             <% for(let i=1; i<=totalQ; i++) { %>

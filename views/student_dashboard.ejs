@@ -3634,6 +3634,90 @@
                         currentModalItem = null;
                     }
                 </script>
+                <!-- Request OMR Recheck Floating Button & Modal -->
+                <button type="button" onclick="openRecheckModal()"
+                    style="position: fixed; right: 20px; bottom: 20px; z-index: 900; padding: 10px 16px; border-radius: 999px; border: 1px solid #1D4ED8; background: #2563EB; color: #FFFFFF; font-size: 0.84rem; font-weight: 700; box-shadow: 0 8px 20px rgba(37,99,235,0.28); cursor: pointer;">
+                    Request OMR Recheck
+                </button>
+                <div id="studentRecheckModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 1200; align-items: center; justify-content: center; padding: 16px;">
+                    <div style="background: #FFFFFF; border-radius: 14px; width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(15,23,42,0.2); overflow: hidden;">
+                        <div style="padding: 15px 18px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+                            <h3 style="margin: 0; font-size: 1.02rem; font-weight: 800; color: #0F172A;">Request OMR Recheck</h3>
+                            <button type="button" onclick="closeRecheckModal()" style="background: none; border: none; font-size: 1.4rem; color: #64748B; cursor: pointer;">&times;</button>
+                        </div>
+                        <form onsubmit="submitRecheckRequest(event)" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 11px;">
+                            <div>
+                                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px;">Select Exam Paper</label>
+                                <select id="recheckPaperSelect" required style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem;">
+                                    <% (typeof results !== 'undefined' && Array.isArray(results) ? results : []).forEach(it => { %>
+                                        <option value="<%= it.paper_id || it.paperId || '' %>" data-title="<%= it.paper_title || it.title || '' %>" data-sub="<%= it._id || it.submission_id || '' %>">
+                                            <%= it.paper_title || it.title || 'Exam Paper' %>
+                                        </option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <div style="flex: 1;">
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px;">Question No.</label>
+                                    <input type="number" id="recheckQuestionNo" min="1" required placeholder="e.g. 42" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem; box-sizing: border-box;">
+                                </div>
+                                <div style="flex: 1;">
+                                    <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px;">Your Marked Option</label>
+                                    <input type="text" id="recheckClaimedAns" placeholder="e.g. B or 12" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem; box-sizing: border-box;">
+                                </div>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 4px;">Reason / Doubt</label>
+                                <textarea id="recheckReason" rows="3" required placeholder="Describe why you think this bubble was misread..." style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem; box-sizing: border-box;"></textarea>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="closeRecheckModal()">Cancel</button>
+                                <button type="submit" id="btnSubmitRecheck" class="btn btn-primary btn-sm">Submit Request</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <script>
+                    function openRecheckModal() {
+                        const m = document.getElementById('studentRecheckModal');
+                        if (m) m.style.display = 'flex';
+                    }
+                    function closeRecheckModal() {
+                        const m = document.getElementById('studentRecheckModal');
+                        if (m) m.style.display = 'none';
+                    }
+                    async function submitRecheckRequest(e) {
+                        e.preventDefault();
+                        const sel = document.getElementById('recheckPaperSelect');
+                        const opt = sel.options[sel.selectedIndex];
+                        const paperId = sel.value;
+                        const paperTitle = opt ? (opt.getAttribute('data-title') || '') : '';
+                        const submissionId = opt ? (opt.getAttribute('data-sub') || '') : '';
+                        const questionNumber = Number(document.getElementById('recheckQuestionNo').value);
+                        const claimedAnswer = (document.getElementById('recheckClaimedAns').value || '').trim();
+                        const reason = (document.getElementById('recheckReason').value || '').trim();
+                        const btn = document.getElementById('btnSubmitRecheck');
+                        btn.disabled = true;
+                        try {
+                            const res = await fetch('/recheck-requests', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                                body: JSON.stringify({ paperId, paperTitle, submissionId, questionNumber, claimedAnswer, reason })
+                            });
+                            const data = await res.json();
+                            if (!res.ok || !data.success) throw new Error(data.error || 'Could not submit request');
+                            alert('Recheck request submitted for review!');
+                            document.getElementById('recheckQuestionNo').value = '';
+                            document.getElementById('recheckClaimedAns').value = '';
+                            document.getElementById('recheckReason').value = '';
+                            closeRecheckModal();
+                        } catch (err) {
+                            alert(err.message);
+                        } finally {
+                            btn.disabled = false;
+                        }
+                    }
+                </script>
                 <%- include('partials/sidebar_end') %>
 </body>
 

@@ -623,6 +623,117 @@
             </a>
         </nav>
 
+        <!-- Bulk Import Answer Key (CSV) for JEE MCQ Sections -->
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 10px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;">
+            <div style="font-size: 0.82rem; color: #475569;">
+                <strong>Bulk Import Answer Key (CSV):</strong> Upload <code>question,answer</code> rows from 75-Q JEE Excel. Maps <code>Q1–20</code> → Physics (<code>q1–20</code>), <code>Q26–45</code> → Chemistry (<code>q41–60</code>), and <code>Q51–70</code> → Maths (<code>q81–100</code>). Numerical rows (<code>21–25</code>, <code>46–50</code>, <code>71–75</code>) are skipped.
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="file" id="jeeCsvKeyInput" accept=".csv,.txt" style="display: none;" onchange="importJeeKeyCsv(event);">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="downloadJeeKeyTemplate();">
+                    Download Template
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('jeeCsvKeyInput').click();">
+                    Import CSV
+                </button>
+            </div>
+        </div>
+        <script>
+            function downloadJeeKeyTemplate() {
+                const lines = ['question,answer'];
+                for (let i = 1; i <= 20; i++) lines.push(`${i},`);
+                for (let i = 26; i <= 45; i++) lines.push(`${i},`);
+                for (let i = 51; i <= 70; i++) lines.push(`${i},`);
+                const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'jee_mains_answer_key_template.csv';
+                a.click();
+                URL.revokeObjectURL(a.href);
+            }
+            function showJeeImportedKeyPreview(items, summary) {
+                let modal = document.getElementById('importedKeyPreviewModal');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'importedKeyPreviewModal';
+                    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:1300;align-items:center;justify-content:center;padding:16px;';
+                    modal.innerHTML = `
+                        <div style="background:#fff;border-radius:14px;width:100%;max-width:680px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,0.25);overflow:hidden;">
+                            <div style="padding:14px 18px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
+                                <div>
+                                    <h3 style="margin:0;font-size:16px;font-weight:800;color:#0F172A;">Uploaded JEE Answer Key Preview</h3>
+                                    <div id="importedKeyPreviewSummary" style="font-size:12px;color:#64748B;margin-top:2px;"></div>
+                                </div>
+                                <button type="button" onclick="document.getElementById('importedKeyPreviewModal').style.display='none';" style="background:none;border:none;font-size:22px;color:#64748B;cursor:pointer;">&times;</button>
+                            </div>
+                            <div id="importedKeyPreviewBody" style="padding:14px 18px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;"></div>
+                            <div style="padding:12px 18px;border-top:1px solid #E2E8F0;display:flex;justify-content:flex-end;">
+                                <button type="button" onclick="document.getElementById('importedKeyPreviewModal').style.display='none';" style="padding:7px 16px;border:none;border-radius:8px;background:#2563EB;color:#fff;font-weight:700;cursor:pointer;">Close</button>
+                            </div>
+                        </div>`;
+                    document.body.appendChild(modal);
+                }
+                document.getElementById('importedKeyPreviewSummary').textContent = summary;
+                document.getElementById('importedKeyPreviewBody').innerHTML = items.map(it =>
+                    `<div style="padding:6px 8px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;text-align:center;font-size:12px;"><strong>Q${it.excelQ}&rarr;q${it.targetQ}</strong>: <span style="color:#1D4ED8;font-weight:700;">${it.ans}</span></div>`
+                ).join('');
+                modal.style.display = 'flex';
+            }
+            function importJeeKeyCsv(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const text = String(e.target.result || '');
+                    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                    const previewItems = [];
+                    let imported = 0;
+                    let skippedNvt = 0;
+                    let skippedInvalid = 0;
+                    function mapExcelToJeeSlot(q) {
+                        if (q >= 1 && q <= 20) return q;          // Physics MCQ: 1-20 -> 1-20
+                        if (q >= 26 && q <= 45) return q + 15;    // Chemistry MCQ: 26-45 -> 41-60
+                        if (q >= 51 && q <= 70) return q + 30;    // Maths MCQ: 51-70 -> 81-100
+                        return null;                              // Numerical / NVT rows skipped
+                    }
+                    lines.forEach(line => {
+                        const m = line.match(/^\s*"?(\d+)"?\s*[,;\t:\s]\s*(.+)$/);
+                        if (!m) {
+                            if (/^\s*(q|question)/i.test(line)) return;
+                            skippedInvalid++; return;
+                        }
+                        const excelQ = parseInt(m[1], 10);
+                        if (isNaN(excelQ) || excelQ < 1) return;
+                        const targetQ = mapExcelToJeeSlot(excelQ);
+                        if (!targetQ) { skippedNvt++; return; }
+                        const raw = m[2].replace(/^["']|["']$/g, '').trim().toLowerCase();
+                        if (!raw) return;
+                        let ans = '';
+                        if (raw === '*' || raw === 'bonus' || raw === 'bouns') {
+                            ans = 'BONUS';
+                        } else {
+                            const letters = [...new Set((raw.match(/[abcd]/g) || []).map(c => c.toUpperCase()))].sort();
+                            if (letters.length === 0) { skippedInvalid++; return; }
+                            ans = letters[0];
+                        }
+                        const radio = document.querySelector(`#jeeAnswerKeyForm input[type="radio"][name="q${targetQ}"][value="${ans}"]`);
+                        if (radio) {
+                            radio.checked = true;
+                            radio.dispatchEvent(new Event('change', { bubbles: true }));
+                            previewItems.push({ excelQ, targetQ, ans });
+                            imported++;
+                        } else {
+                            skippedInvalid++;
+                        }
+                    });
+                    previewItems.sort((a, b) => a.excelQ - b.excelQ);
+                    showJeeImportedKeyPreview(previewItems, `Imported ${imported} JEE MCQ answer(s).${skippedNvt > 0 ? ' Skipped ' + skippedNvt + ' numerical/non-MCQ row(s).' : ''}${skippedInvalid > 0 ? ' Skipped ' + skippedInvalid + ' invalid row(s).' : ''} Click Save Answer Key to apply.`);
+                    event.target.value = '';
+                };
+                reader.readAsText(file);
+            }
+        </script>
+
         <!-- Answer Key Form -->
         <form action="/paper/<%= encodedId %>/jee-answerkey" method="POST" id="jeeAnswerKeyForm">
             <div class="omr-grid-container" id="answerGrid">

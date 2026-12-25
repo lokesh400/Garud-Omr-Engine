@@ -97,11 +97,22 @@ router.get('/paper/:id/results', requireAdminOrTeacher, async (req, res) => {
 
         const exportSections = resolvePaperCanonicalSections(paper, results);
 
+        // Compute Duplicate / Missing / Unrecognized Roll Number alerts
+        const rollCounts = {};
+        results.forEach(r => {
+            const rn = String(r.rollNumber || r.rollnumber || '').trim();
+            if (rn) rollCounts[rn] = (rollCounts[rn] || 0) + 1;
+        });
+        const duplicateRolls = Object.keys(rollCounts).filter(rn => rollCounts[rn] > 1);
+        const missingRollCount = results.filter(r => !String(r.rollNumber || r.rollnumber || '').trim()).length;
+
         res.render('paper_results', {
             paper,
             results,
             stats,
             exportSections,
+            duplicateRolls,
+            missingRollCount,
             answerKeyJson: getAnswerKeyJson(paper)
         });
     } catch (error) {

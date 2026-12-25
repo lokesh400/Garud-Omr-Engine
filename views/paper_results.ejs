@@ -2034,6 +2034,19 @@
                                     <%= results.length %> Row(s) &middot; Click any student name to open Student Dashboard
                                 </span>
                             </div>
+                            <% const _dupRolls = (typeof duplicateRolls !== 'undefined' && Array.isArray(duplicateRolls)) ? duplicateRolls : []; %>
+                            <% const _missCount = (typeof missingRollCount !== 'undefined') ? Number(missingRollCount) : 0; %>
+                            <% if (_dupRolls.length > 0 || _missCount > 0) { %>
+                                <div role="alert" style="margin: 0 0 10px 0; padding: 10px 14px; border-radius: 8px; background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; font-size: 0.84rem; font-weight: 600; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+                                    <span>&#9888; Roll Number Alert:</span>
+                                    <% if (_dupRolls.length > 0) { %>
+                                        <span>Duplicate roll(s): <strong><%= _dupRolls.join(', ') %></strong></span>
+                                    <% } %>
+                                    <% if (_missCount > 0) { %>
+                                        <span><strong><%= _missCount %></strong> sheet(s) missing roll number</span>
+                                    <% } %>
+                                </div>
+                            <% } %>
                             <div class="data-table-wrap" tabindex="0" role="region" aria-label="Student Results Spreadsheet">
                                 <table class="results-table" id="resultsTable">
                                     <thead>
