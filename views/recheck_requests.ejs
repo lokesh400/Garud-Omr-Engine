@@ -54,57 +54,76 @@
             </div>
         </header>
 
-        <section class="rc-card">
-            <% if (requests && requests.length > 0) { %>
-                <table class="rc-table">
-                    <thead>
-                        <tr>
-                            <th>Student</th>
-                            <th>Paper</th>
-                            <th>Q#</th>
-                            <th>Reported Option</th>
-                            <th>Status</th>
-                            <th style="text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <% requests.forEach(r => { %>
+        <%
+            const _grouped = {};
+            (requests || []).forEach(r => {
+                const key = (r.paperTitle || r.paperId || 'General Paper').trim();
+                if (!_grouped[key]) _grouped[key] = { paperId: r.paperId, paperTitle: key, items: [], pending: 0 };
+                _grouped[key].items.push(r);
+                if (r.status === 'pending') _grouped[key].pending++;
+            });
+            const _groupList = Object.values(_grouped);
+        %>
+        <% if (_groupList.length > 0) { %>
+            <% _groupList.forEach(group => { %>
+                <section class="rc-card" style="margin-bottom: 1.25rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <a href="/paper/<%= encodeURIComponent(group.paperId) %>/results" style="font-size: 1rem; font-weight: 800; color: #0F172A; text-decoration: none;">
+                                <%= group.paperTitle %>
+                            </a>
+                            <span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;"><%= group.items.length %> Report(s)</span>
+                            <% if (group.pending > 0) { %>
+                                <span class="rc-badge rc-pending"><%= group.pending %> Pending</span>
+                            <% } %>
+                        </div>
+                    </div>
+                    <table class="rc-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div style="font-weight: 700; color: #0F172A;"><%= r.studentName || 'Student' %></div>
-                                    <div style="font-size: 0.76rem; color: #64748B;">Roll: <%= r.rollNumber %></div>
-                                </td>
-                                <td>
-                                    <a href="/paper/<%= encodeURIComponent(r.paperId) %>/results" style="color: #2563EB; font-weight: 600; text-decoration: none;">
-                                        <%= r.paperTitle || r.paperId %>
-                                    </a>
-                                </td>
-                                <td><strong>Q<%= r.questionNumber %></strong></td>
-                                <td><strong><%= r.claimedAnswer || '-' %></strong>
-                                    <% if (r.adminNote) { %>
-                                        <div style="margin-top: 4px; font-size: 0.76rem; color: #475569;"><strong>Note:</strong> <%= r.adminNote %></div>
-                                    <% } %>
-                                </td>
-                                <td><span class="rc-badge rc-<%= r.status %>"><%= r.status %></span></td>
-                                <td style="text-align: right; white-space: nowrap;">
-                                    <% if (r.status === 'pending') { %>
-                                        <button type="button" class="btn btn-primary btn-sm" onclick="resolveRecheck('<%= r.rowIndex %>', 'approved')">Approve</button>
-                                        <button type="button" class="btn btn-secondary btn-sm" style="color: #DC2626;" onclick="resolveRecheck('<%= r.rowIndex %>', 'rejected')">Reject</button>
-                                    <% } else { %>
-                                        <span style="font-size: 0.76rem; color: #64748B;">Resolved</span>
-                                    <% } %>
-                                </td>
+                                <th>Student</th>
+                                <th>Q#</th>
+                                <th>Reported Option</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Actions</th>
                             </tr>
-                        <% }); %>
-                    </tbody>
-                </table>
-            <% } else { %>
+                        </thead>
+                        <tbody>
+                            <% group.items.forEach(r => { %>
+                                <tr>
+                                    <td>
+                                        <div style="font-weight: 700; color: #0F172A;"><%= r.studentName || 'Student' %></div>
+                                        <div style="font-size: 0.76rem; color: #64748B;">Roll: <%= r.rollNumber %></div>
+                                    </td>
+                                    <td><strong>Q<%= r.questionNumber %></strong></td>
+                                    <td><strong><%= r.claimedAnswer || '-' %></strong>
+                                        <% if (r.adminNote) { %>
+                                            <div style="margin-top: 4px; font-size: 0.76rem; color: #475569;"><strong>Note:</strong> <%= r.adminNote %></div>
+                                        <% } %>
+                                    </td>
+                                    <td><span class="rc-badge rc-<%= r.status %>"><%= r.status %></span></td>
+                                    <td style="text-align: right; white-space: nowrap;">
+                                        <% if (r.status === 'pending') { %>
+                                            <button type="button" class="btn btn-primary btn-sm" onclick="resolveRecheck('<%= r.rowIndex %>', 'approved')">Approve</button>
+                                            <button type="button" class="btn btn-secondary btn-sm" style="color: #DC2626;" onclick="resolveRecheck('<%= r.rowIndex %>', 'rejected')">Reject</button>
+                                        <% } else { %>
+                                            <span style="font-size: 0.76rem; color: #64748B;">Resolved</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </section>
+            <% }); %>
+        <% } else { %>
+            <section class="rc-card">
                 <div style="padding: 3rem 1.5rem; text-align: center; color: #64748B;">
                     <div style="font-weight: 700; color: #0F172A; margin-bottom: 4px;">No recheck requests found</div>
                     <div style="font-size: 0.84rem;">When students flag a question from their dashboard, it will appear here.</div>
                 </div>
-            <% } %>
-        </section>
+            </section>
+        <% } %>
     </div>
 
     <script>
