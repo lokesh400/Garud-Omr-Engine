@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .scanner-container {
-            max-width: 1140px;
+            max-width: none;
+            width: 100%;
             margin: 0 auto;
         }
 
@@ -573,6 +574,7 @@
 </head>
 
 <body>
+    <%- include('../../views/partials/sidebar_start', { activeNav: 'ordinary' }) %>
     <div class="container scanner-container">
         <!-- Top Navigation Header -->
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
@@ -2489,6 +2491,7 @@
 
         window.addEventListener('DOMContentLoaded', initCamera);
     </script>
+    <%- include('../../views/partials/sidebar_end') %>
 </body>
 
 </html>

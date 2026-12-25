@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .eval-container {
-            max-width: 1200px;
+            max-width: none;
+            width: 100%;
             margin: 0 auto;
         }
         .eval-header-split {
@@ -263,6 +264,7 @@
     </style>
 </head>
 <body>
+    <%- include('../../views/partials/sidebar_start', { activeNav: 'ordinary' }) %>
     <div class="container eval-container" style="max-width: 1200px; margin: 24px auto; padding: 0 16px;">
         <div class="eval-header-split">
             <div>
@@ -1686,5 +1688,6 @@
             }
         });
     </script>
+    <%- include('../../views/partials/sidebar_end') %>
 </body>
 </html>

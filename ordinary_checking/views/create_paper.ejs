@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .container {
-            max-width: 960px;
+            max-width: none;
+            width: 100%;
             margin: 24px auto 60px auto;
             padding: 0 16px;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -247,6 +248,7 @@
     const _paperIdVal = _paper ? (_paper.id || '') : '';
 %>
 <body>
+    <%- include('../../views/partials/sidebar_start', { activeNav: 'ordinary' }) %>
     <div class="container">
         <div class="breadcrumb">
             <a href="/ordinary">&larr; Ordinary OMR Portal</a>
@@ -591,6 +593,7 @@
         renderSections();
         rebuildQuestionGrid();
     </script>
+    <%- include('../../views/partials/sidebar_end') %>
 </body>
 
 </html>

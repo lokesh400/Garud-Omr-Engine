@@ -114,46 +114,169 @@ router.post('/paper/new', async (req, res) => {
     }
 });
 
+// Helper to fetch and normalize ordinary paper results
+async function loadNormalizedOrdinaryResults(paperId) {
+    const paper = getPaperById(paperId);
+    const resultData = await fetchResultsFromSheet(paper.title || paperId);
+    const rows = Array.isArray(resultData.rows) ? resultData.rows : [];
+    let headers = Array.isArray(resultData.headers) ? resultData.headers : [];
+    if (headers.length === 0 && rows.length > 0) {
+        const first = rows[0];
+        if (first.sectionMarks && typeof first.sectionMarks === 'object') {
+            headers = ['Timestamp', 'Student Name', 'Roll Number', ...Object.keys(first.sectionMarks), 'Total Marks', 'Max Marks', 'Percentage'];
+        } else {
+            headers = Object.keys(first);
+        }
+    }
+    const normalizedRows = rows.map(r => {
+        if (r && r.sectionMarks && typeof r.sectionMarks === 'object' && !r['Student Name']) {
+            return {
+                'Timestamp': r.timestamp || '-',
+                'Student Name': r.studentName || '-',
+                'Roll Number': r.rollNumber || '-',
+                ...r.sectionMarks,
+                'Total Marks': r.totalMarks !== undefined ? r.totalMarks : 0,
+                'Max Marks': r.maxMarks !== undefined ? r.maxMarks : 0,
+                'Percentage': r.percentage || '0%'
+            };
+        }
+        return r || {};
+    });
+    return { paper, headers, rows: normalizedRows, source: resultData.source || 'sheet' };
+}
+
+function getRankwiseRows(rows) {
+    const sorted = [...rows].sort((a, b) => (Number(b['Total Marks']) || 0) - (Number(a['Total Marks']) || 0));
+    let lastScore = null;
+    let lastRank = 0;
+    return sorted.map((r, idx) => {
+        const score = Number(r['Total Marks']) || 0;
+        const rank = (lastScore !== null && score === lastScore) ? lastRank : (idx + 1);
+        lastScore = score;
+        lastRank = rank;
+        return { Rank: rank, ...r };
+    });
+}
+
+function escapeCsvCell(val) {
+    const str = (val === undefined || val === null) ? '' : String(val);
+    if (/[",\r\n]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+}
+
 // 5. View Results directly on Ordinary Portal frontend
 router.get('/paper/:id/results', async (req, res) => {
     try {
-        const paper = getPaperById(req.params.id);
-        const resultData = await fetchResultsFromSheet(paper.title || req.params.id);
-        const rows = Array.isArray(resultData.rows) ? resultData.rows : [];
-        let headers = Array.isArray(resultData.headers) ? resultData.headers : [];
-        if (headers.length === 0 && rows.length > 0) {
-            const first = rows[0];
-            if (first.sectionMarks && typeof first.sectionMarks === 'object') {
-                headers = ['Timestamp', 'Student Name', 'Roll Number', ...Object.keys(first.sectionMarks), 'Total Marks', 'Max Marks', 'Percentage'];
-            } else {
-                headers = Object.keys(first);
-            }
-        }
-        const normalizedRows = rows.map(r => {
-            if (r && r.sectionMarks && typeof r.sectionMarks === 'object' && !r['Student Name']) {
-                return {
-                    'Timestamp': r.timestamp || '-',
-                    'Student Name': r.studentName || '-',
-                    'Roll Number': r.rollNumber || '-',
-                    ...r.sectionMarks,
-                    'Total Marks': r.totalMarks !== undefined ? r.totalMarks : 0,
-                    'Max Marks': r.maxMarks !== undefined ? r.maxMarks : 0,
-                    'Percentage': r.percentage || '0%'
-                };
-            }
-            return r || {};
-        });
+        const { paper, headers, rows, source } = await loadNormalizedOrdinaryResults(req.params.id);
         res.render(path.join(__dirname, 'views', 'results.ejs'), {
             paper,
             headers,
-            rows: normalizedRows,
-            source: resultData.source || 'sheet',
+            rows,
+            source,
             message: req.query.message || null,
             error: req.query.error || null
         });
     } catch (err) {
         console.error('[Ordinary Checker Results Error]:', err);
         res.redirect('/ordinary?error=' + encodeURIComponent('Could not load results: ' + err.message));
+    }
+});
+
+// 5B. Export Ordinary Results as CSV (Excel)
+router.get('/paper/:id/results/export-csv', async (req, res) => {
+    try {
+        const { paper, headers, rows } = await loadNormalizedOrdinaryResults(req.params.id);
+        const exportHeaders = ['Rank', ...headers.filter(h => h !== 'Timestamp')];
+        const rankedRows = getRankwiseRows(rows);
+        const lines = [exportHeaders.map(escapeCsvCell).join(',')];
+        rankedRows.forEach(r => {
+            lines.push(exportHeaders.map(h => escapeCsvCell(r[h])).join(','));
+        });
+        const safeName = String(paper.title || 'results').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeName}_Results.csv"`);
+        res.send('\uFEFF' + lines.join('\r\n'));
+    } catch (err) {
+        console.error('[Ordinary Checker CSV Export Error]:', err);
+        res.status(500).send('Failed to export CSV: ' + err.message);
+    }
+});
+
+// 5C. Export Ordinary Results as PDF
+router.get('/paper/:id/results/export-pdf', async (req, res) => {
+    try {
+        const PDFDocument = require('pdfkit');
+        const { paper, headers, rows } = await loadNormalizedOrdinaryResults(req.params.id);
+        const exportHeaders = ['Rank', ...headers.filter(h => h !== 'Timestamp')];
+        const rankedRows = getRankwiseRows(rows);
+        const safeName = String(paper.title || 'results').replace(/[^a-zA-Z0-9_-]+/g, '_');
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeName}_Results.pdf"`);
+
+        const doc = new PDFDocument({ size: 'A4', layout: exportHeaders.length > 6 ? 'landscape' : 'portrait', margin: 32, bufferPages: true });
+        doc.pipe(res);
+
+        // Paper title only at top
+        doc.font('Helvetica-Bold').fontSize(15).fillColor('#0F172A').text(String(paper.title || 'Exam Results'), { align: 'center' });
+        doc.moveDown(0.75);
+
+        const usableWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+        const colCount = Math.max(1, exportHeaders.length);
+        const colW = usableWidth / colCount;
+        const rowH = 22;
+
+        function drawHeader(yPos) {
+            doc.save();
+            doc.rect(doc.page.margins.left, yPos, usableWidth, rowH).fill('#1E293B');
+            doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8.5);
+            exportHeaders.forEach((h, i) => {
+                doc.text(String(h), doc.page.margins.left + i * colW + 4, yPos + 7, { width: colW - 8, align: i === 1 ? 'left' : 'center', ellipsis: true, lineBreak: false });
+            });
+            doc.restore();
+            return yPos + rowH;
+        }
+
+        let y = drawHeader(doc.y);
+        doc.font('Helvetica').fontSize(8.5);
+
+        rankedRows.forEach((r, idx) => {
+            if (y + rowH > doc.page.height - doc.page.margins.bottom - 20) {
+                doc.addPage();
+                y = drawHeader(doc.page.margins.top);
+            }
+            if (idx % 2 === 1) {
+                doc.save();
+                doc.rect(doc.page.margins.left, y, usableWidth, rowH).fill('#F8FAFC');
+                doc.restore();
+            }
+            doc.save();
+            doc.strokeColor('#CBD5E1').lineWidth(0.5).rect(doc.page.margins.left, y, usableWidth, rowH).stroke();
+            doc.fillColor('#0F172A').font('Helvetica').fontSize(8.5);
+            exportHeaders.forEach((h, i) => {
+                const v = (r[h] !== undefined && r[h] !== null && r[h] !== '') ? String(r[h]) : '-';
+                doc.text(v, doc.page.margins.left + i * colW + 4, y + 7, { width: colW - 8, align: i === 1 ? 'left' : 'center', ellipsis: true, lineBreak: false });
+            });
+            doc.restore();
+            y += rowH;
+        });
+
+        const range = doc.bufferedPageRange();
+        for (let p = 0; p < range.count; p++) {
+            doc.switchToPage(range.start + p);
+            const prevBottom = doc.page.margins.bottom;
+            doc.page.margins.bottom = 0;
+            doc.font('Helvetica').fontSize(8).fillColor('#64748B')
+                .text(`Page ${p + 1} of ${range.count}`, doc.page.margins.left, doc.page.height - 20, { width: usableWidth, align: 'center', lineBreak: false });
+            doc.page.margins.bottom = prevBottom;
+        }
+
+        doc.end();
+    } catch (err) {
+        console.error('[Ordinary Checker PDF Export Error]:', err);
+        res.status(500).send('Failed to export PDF: ' + err.message);
     }
 });
 
