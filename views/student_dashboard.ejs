@@ -1348,6 +1348,14 @@
 
         .omr-details-pane>div[style*="max-height"] {
             border-radius: 14px !important;
+            flex: 1 1 auto !important;
+            max-height: none !important;
+            min-height: 0 !important;
+        }
+        .omr-details-pane {
+            display: flex !important;
+            flex-direction: column !important;
+            padding-bottom: 0.75rem !important;
         }
 
         .empty-state {
@@ -3292,6 +3300,10 @@
                         if (!data) return;
 
                         currentModalItem = data;
+                        window._activeReportContext = {
+                            paperId: String(data.paper_id || data.paperId || ''),
+                            paperTitle: String(data.paperTitle || data.paper_title || data.title || 'Exam Sheet')
+                        };
                         const roll = data.rollnumber || data.rollNumber || 'UNKNOWN';
                         const imgUrl = data.cloudinary_image_url || data.omrImageUrl || '';
                         const sumSec = getSubmissionTotals(data);
@@ -3635,8 +3647,8 @@
                     }
                 </script>
                 <!-- Per-Question Report Modal (Stored in Google Sheets) -->
-                <div id="studentRecheckModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
-                    <div style="background: #FFFFFF; border-radius: 14px; width: 100%; max-width: 420px; box-shadow: 0 20px 50px rgba(15,23,42,0.25); overflow: hidden;">
+                <dialog id="studentRecheckModal" style="border: none; border-radius: 14px; padding: 0; width: 100%; max-width: 420px; box-shadow: 0 20px 50px rgba(15,23,42,0.3); overflow: hidden; margin: auto;">
+                    <div style="background: #FFFFFF; width: 100%; overflow: hidden;">
                         <div style="padding: 15px 18px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
                             <div>
                                 <h3 style="margin: 0; font-size: 1.02rem; font-weight: 800; color: #0F172A;">Report Question <span id="reportModalQLabel"></span></h3>
@@ -3665,24 +3677,31 @@
                             </div>
                         </form>
                     </div>
-                </div>
+                </dialog>
                 <script>
                     window._activeReportContext = { paperId: '', paperTitle: '' };
                     function openQuestionReportModal(questionNumber, paperId, paperTitle) {
                         const ctx = window._activeReportContext || {};
+                        const fallbackTitle = (document.getElementById('modalPaperTitle')?.textContent || '').trim();
                         const pid = paperId || ctx.paperId || '';
-                        const ptitle = paperTitle || ctx.paperTitle || '';
+                        const ptitle = paperTitle || ctx.paperTitle || fallbackTitle || 'Exam Sheet';
                         document.getElementById('reportPaperId').value = pid;
                         document.getElementById('reportPaperTitle').value = ptitle;
                         document.getElementById('reportQuestionNo').value = questionNumber;
                         document.getElementById('reportModalQLabel').textContent = 'Q' + questionNumber;
                         document.getElementById('reportModalPaperLabel').textContent = ptitle;
                         document.querySelectorAll('input[name="reportClaimedOption"]').forEach(r => r.checked = false);
-                        document.getElementById('studentRecheckModal').style.display = 'flex';
+                        const repModal = document.getElementById('studentRecheckModal');
+                        if (repModal && typeof repModal.showModal === 'function') {
+                            if (!repModal.open) repModal.showModal();
+                        } else if (repModal) {
+                            repModal.style.display = 'flex';
+                        }
                     }
                     function closeRecheckModal() {
                         const m = document.getElementById('studentRecheckModal');
-                        if (m) m.style.display = 'none';
+                        if (m && typeof m.close === 'function' && m.open) m.close();
+                        else if (m) m.style.display = 'none';
                     }
                     async function submitRecheckRequest(e) {
                         e.preventDefault();
