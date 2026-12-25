@@ -19,6 +19,7 @@ function getEnvUrl() {
 // In-memory runtime cache (Never written to disk)
 let inMemoryPapers = [];
 let inMemoryActivePaperId = '';
+let inMemoryResults = {};
 let lastSyncTimestamp = 0;
 
 function createDefaultFallbackPaper() {
@@ -213,12 +214,48 @@ function deletePaper(id) {
     );
     if (idx !== -1) {
         const deleted = inMemoryPapers.splice(idx, 1)[0];
+        const resKey = String(deleted.title || deleted.id || '').trim().toLowerCase();
+        if (resKey && inMemoryResults[resKey]) {
+            delete inMemoryResults[resKey];
+        }
         if (inMemoryActivePaperId === deleted.id) {
             inMemoryActivePaperId = inMemoryPapers.length > 0 ? inMemoryPapers[0].id : '';
         }
         return deleted;
     }
     return null;
+}
+
+// Delete paper and its results tabs from Google Sheets
+async function deletePaperFromSheet(title) {
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) return { success: false, deletedSheets: [] };
+    const targetUrl = getEnvUrl();
+    if (!targetUrl || !targetUrl.includes('script.google.com/macros/s/')) {
+        return { success: false, deletedSheets: [] };
+    }
+    try {
+        const res = await fetch(targetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'deletePaper',
+                title: cleanTitle
+            }),
+            signal: AbortSignal.timeout(15000)
+        });
+        if (!res.ok) {
+            throw new Error(`Google Apps Script returned HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        return {
+            success: Boolean(data && data.success),
+            deletedSheets: (data && data.deletedSheets) || []
+        };
+    } catch (err) {
+        console.warn('[Ordinary Checker] Could not delete paper from Google Sheet:', err.message);
+        return { success: false, error: err.message };
+    }
 }
 
 // Create or update paper in Google Sheets directly (ZERO local disk writes)
@@ -411,12 +448,62 @@ async function saveResultToSheet(payload, overrideUrl = null) {
     }
 
     const json = await res.json();
+    const resKey = (paperTitle || 'default').toLowerCase();
+    if (!inMemoryResults[resKey]) inMemoryResults[resKey] = [];
+    inMemoryResults[resKey].push({
+        timestamp: new Date().toLocaleString(),
+        studentName,
+        rollNumber,
+        sectionMarks,
+        totalMarks,
+        maxMarks,
+        percentage: maxMarks > 0 ? (Math.round((totalMarks / maxMarks) * 1000) / 10) + '%' : '0%'
+    });
     return {
         success: true,
         message: (json && json.message) || `Result saved for ${studentName} in sheet tab "${paperTitle ? 'Results - ' + paperTitle : 'Results'}"`,
         studentName,
         totalMarks,
         paperTitle
+    };
+}
+
+// Fetch evaluated results for a paper from Google Sheets (with in-memory fallback)
+async function fetchResultsFromSheet(paperTitle) {
+    const cleanTitle = String(paperTitle || '').trim();
+    const resKey = (cleanTitle || 'default').toLowerCase();
+    const targetUrl = getEnvUrl();
+
+    if (targetUrl && targetUrl.includes('script.google.com/macros/s/')) {
+        try {
+            const sep = targetUrl.includes('?') ? '&' : '?';
+            const url = `${targetUrl}${sep}action=getResults&paperTitle=${encodeURIComponent(cleanTitle)}`;
+            const res = await fetch(url, {
+                headers: { 'User-Agent': 'OMR-Ordinary-Checker/1.0' },
+                signal: AbortSignal.timeout(12000)
+            });
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data.success && Array.isArray(data.rows)) {
+                    return {
+                        success: true,
+                        headers: Array.isArray(data.headers) ? data.headers : [],
+                        rows: data.rows,
+                        source: 'sheet'
+                    };
+                }
+            }
+        } catch (err) {
+            console.warn('[Ordinary Checker] Could not fetch results from sheet:', err.message);
+        }
+    }
+
+    const cached = inMemoryResults[resKey] || [];
+    return {
+        success: true,
+        headers: [],
+        rows: cached,
+        source: 'cache'
     };
 }
 
@@ -428,7 +515,9 @@ module.exports = {
     getActiveConfig,
     setActivePaper,
     deletePaper,
+    deletePaperFromSheet,
     createOrUpdatePaper,
     fetchPaperFromSheet,
-    saveResultToSheet
+    saveResultToSheet,
+    fetchResultsFromSheet
 };

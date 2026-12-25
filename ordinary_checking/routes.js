@@ -15,9 +15,11 @@ const {
     getActiveConfig,
     setActivePaper,
     deletePaper,
+    deletePaperFromSheet,
     createOrUpdatePaper,
     fetchPaperFromSheet,
-    saveResultToSheet
+    saveResultToSheet,
+    fetchResultsFromSheet
 } = require('./googleSheetService');
 
 const appsScriptPath = path.join(__dirname, 'GoogleAppsScript.gs');
@@ -112,10 +114,47 @@ router.post('/paper/new', async (req, res) => {
     }
 });
 
-// 5. Switch Active Paper
-router.post('/paper/:id/set-active', (req, res) => {
-    const active = setActivePaper(req.params.id);
-    res.redirect('/ordinary?message=' + encodeURIComponent(`Switched active paper to "${active.title}".`));
+// 5. View Results directly on Ordinary Portal frontend
+router.get('/paper/:id/results', async (req, res) => {
+    try {
+        const paper = getPaperById(req.params.id);
+        const resultData = await fetchResultsFromSheet(paper.title || req.params.id);
+        const rows = Array.isArray(resultData.rows) ? resultData.rows : [];
+        let headers = Array.isArray(resultData.headers) ? resultData.headers : [];
+        if (headers.length === 0 && rows.length > 0) {
+            const first = rows[0];
+            if (first.sectionMarks && typeof first.sectionMarks === 'object') {
+                headers = ['Timestamp', 'Student Name', 'Roll Number', ...Object.keys(first.sectionMarks), 'Total Marks', 'Max Marks', 'Percentage'];
+            } else {
+                headers = Object.keys(first);
+            }
+        }
+        const normalizedRows = rows.map(r => {
+            if (r && r.sectionMarks && typeof r.sectionMarks === 'object' && !r['Student Name']) {
+                return {
+                    'Timestamp': r.timestamp || '-',
+                    'Student Name': r.studentName || '-',
+                    'Roll Number': r.rollNumber || '-',
+                    ...r.sectionMarks,
+                    'Total Marks': r.totalMarks !== undefined ? r.totalMarks : 0,
+                    'Max Marks': r.maxMarks !== undefined ? r.maxMarks : 0,
+                    'Percentage': r.percentage || '0%'
+                };
+            }
+            return r || {};
+        });
+        res.render(path.join(__dirname, 'views', 'results.ejs'), {
+            paper,
+            headers,
+            rows: normalizedRows,
+            source: resultData.source || 'sheet',
+            message: req.query.message || null,
+            error: req.query.error || null
+        });
+    } catch (err) {
+        console.error('[Ordinary Checker Results Error]:', err);
+        res.redirect('/ordinary?error=' + encodeURIComponent('Could not load results: ' + err.message));
+    }
 });
 
 // 6. Request Email Verification OTP for Ordinary Paper Deletion
@@ -149,9 +188,19 @@ router.post('/paper/:id/delete', (req, res, next) => {
         return res.redirect('/ordinary?error=' + encodeURIComponent('Administrator access required.'));
     }
     return requireDeleteEmailVerification('ordinary_paper')(req, res, next);
-}, (req, res) => {
+}, async (req, res) => {
     const deleted = deletePaper(req.params.id);
-    const msg = `Paper "${deleted ? deleted.title : req.params.id}" removed.`;
+    const titleToDelete = deleted ? deleted.title : req.params.id;
+    let sheetMsg = '';
+    try {
+        const sheetOutcome = await deletePaperFromSheet(titleToDelete);
+        if (sheetOutcome && sheetOutcome.success) {
+            sheetMsg = ' and its Google Sheet results tab';
+        }
+    } catch (e) {
+        console.warn('[Ordinary Checker] Sheet delete warning:', e.message);
+    }
+    const msg = `Paper "${titleToDelete}"${sheetMsg} removed.`;
     const wantsJson = req.headers.accept && req.headers.accept.includes('application/json');
     if (wantsJson) {
         return res.json({ success: true, message: msg });

@@ -639,7 +639,7 @@
         <!-- Papers Grid -->
         <main class="ordinary-papers-grid" id="papersGrid">
             <% (papers || []).forEach(function(p) { %>
-                <div class="ordinary-paper-card <%= p.isActive ? 'is-active' : '' %>"
+                <div class="ordinary-paper-card"
                      data-title="<%= (p.title || '').toLowerCase() %>"
                      data-subject="<%= (p.subject || '').toLowerCase() %>">
                     <div>
@@ -648,17 +648,6 @@
                             <div>
                                 <h3 class="card-title"><%= p.title %></h3>
                                 <div class="card-subject"><%= p.subject || 'General Assessment' %></div>
-                            </div>
-                            <div>
-                                <% if (p.isActive) { %>
-                                    <span class="status-chip status-ready" title="Default active paper">
-                                        <span class="status-dot-sm"></span> ACTIVE
-                                    </span>
-                                <% } else { %>
-                                    <span class="status-chip" style="background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0;">
-                                        STANDBY
-                                    </span>
-                                <% } %>
                             </div>
                         </div>
 
@@ -733,27 +722,27 @@
                                     <span>Edit Key</span>
                                 </a>
 
-                                <% if (!p.isActive) { %>
-                                    <form action="/ordinary/paper/<%= p.id %>/set-active" method="POST" style="display: inline; margin: 0;">
-                                        <button type="submit" class="btn-action-pill btn-act-setactive" title="Make this the default active paper">
-                                            ★ Set Active
-                                        </button>
-                                    </form>
-                                <% } %>
+                                <a href="/ordinary/paper/<%= encodeURIComponent(p.id) %>/results" class="btn-action-pill btn-act-setactive" title="View evaluated student results for this paper">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M3 3v18h18"></path>
+                                        <path d="M18 17V9"></path>
+                                        <path d="M13 17V5"></path>
+                                        <path d="M8 17v-3"></path>
+                                    </svg>
+                                    <span>Results</span>
+                                </a>
                             </div>
 
-                            <% if ((papers || []).length > 1) { %>
-                                <button type="button" class="btn-action-pill btn-act-delete"
-                                    data-paper-id="<%= p.id %>"
-                                    data-paper-title="<%= p.title %>"
-                                    onclick="openOrdinaryDeleteModal(this.dataset.paperId, this.dataset.paperTitle)"
-                                    title="Delete paper from local portal">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                    </svg>
-                                </button>
-                            <% } %>
+                            <button type="button" class="btn-action-pill btn-act-delete"
+                                data-paper-id="<%= p.id %>"
+                                data-paper-title="<%= p.title %>"
+                                onclick="openOrdinaryDeleteModal(this.dataset.paperId, this.dataset.paperTitle)"
+                                title="Delete paper and its results">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
                         </div>
                     </div>
                 </div>

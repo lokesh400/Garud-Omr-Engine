@@ -242,8 +242,8 @@
     const _paper = (typeof paper !== 'undefined' && paper) ? paper : ((typeof config !== 'undefined' && config) ? config : null);
     const _isEditing = Boolean(_paper && _paper.id);
     const _titleVal = _paper ? (_paper.title || '') : '';
-    const _subjectVal = _paper ? (_paper.subject || 'Physics, Chemistry, Biology') : 'Physics, Chemistry, Biology';
-    const _totalQVal = _paper ? (Number(_paper.totalQuestions) || 180) : 180;
+    const _subjectVal = _paper ? (_paper.subject || '') : '';
+    const _totalQVal = _paper && Number(_paper.totalQuestions) > 0 ? Number(_paper.totalQuestions) : '';
     const _paperIdVal = _paper ? (_paper.id || '') : '';
 %>
 <body>
@@ -292,12 +292,12 @@
                         <span class="preset-badge" onclick="setTotalQ(50);">50 Qs</span>
                         <span class="preset-badge" onclick="setTotalQ(90);">90 Qs</span>
                         <span class="preset-badge" onclick="setTotalQ(100);">100 Qs</span>
-                        <span class="preset-badge active" onclick="setTotalQ(180);">180 Qs (NEET)</span>
+                        <span class="preset-badge" onclick="setTotalQ(180);">180 Qs (NEET)</span>
                         <span class="preset-badge" onclick="setTotalQ(200);">200 Qs</span>
                     </div>
-                    <div style="display: flex; gap: 12px; align-items: center; max-width: 320px;">
-                        <input type="number" id="totalQuestions" name="totalQuestions" class="form-input" value="<%= _totalQVal %>" min="1" max="200" onchange="rebuildQuestionGrid();">
-                        <span style="font-size: 13px; color: #64748B;">Max: <strong id="maxMarksLabel"><%= _totalQVal * 4 %></strong> Marks</span>
+                    <div style="display: flex; gap: 12px; align-items: center; max-width: 360px;">
+                        <input type="number" id="totalQuestions" name="totalQuestions" class="form-input" value="<%= _totalQVal %>" min="1" max="500" required placeholder="e.g. 50, 75, 100, 180" onchange="rebuildQuestionGrid();">
+                        <span style="font-size: 13px; color: #64748B;">Max: <strong id="maxMarksLabel"><%= _totalQVal ? (_totalQVal * 4) : 0 %></strong> Marks</span>
                     </div>
                 </div>
 
@@ -360,17 +360,12 @@
 
     <script>
         const initialConfig = <%- JSON.stringify((typeof paper !== 'undefined' && paper) ? paper : ((typeof config !== 'undefined' && config) ? config : {})) %>;
-        let totalQ = Number(initialConfig.totalQuestions) || 180;
+        let totalQ = Number(initialConfig.totalQuestions) || 0;
         let answerKey = { ...(initialConfig.answerKey || {}) };
 
         let sections = (initialConfig.sections && initialConfig.sections.length > 0)
             ? initialConfig.sections
-            : [
-                { name: 'Physics', from: 1, to: 45, maxMarks: 180 },
-                { name: 'Chemistry', from: 46, to: 90, maxMarks: 180 },
-                { name: 'Botany', from: 91, to: 135, maxMarks: 180 },
-                { name: 'Zoology', from: 136, to: 180, maxMarks: 180 }
-            ];
+            : [];
 
         function setTotalQ(q) {
             totalQ = q;
@@ -480,7 +475,7 @@
         }
 
         function rebuildQuestionGrid() {
-            totalQ = Number(document.getElementById('totalQuestions').value) || 180;
+            totalQ = Math.max(0, Number(document.getElementById('totalQuestions').value) || 0);
             updateOverallMaxMarks();
 
             const grid = document.getElementById('keyGrid');

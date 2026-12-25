@@ -34,6 +34,40 @@ function doGet(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var param = (e && e.parameter) ? e.parameter : {};
+
+    // Return evaluated results for a specific paper tab
+    if (param.action === 'getResults') {
+      var targetTitle = String(param.paperTitle || param.title || "").trim();
+      var rName = targetTitle ? sanitizeSheetName("Results - " + targetTitle) : "Results";
+      var rSheet = ss.getSheetByName(rName);
+      if (!rSheet || rSheet.getLastRow() === 0) {
+        return ContentService.createTextOutput(JSON.stringify({
+          success: true,
+          paperTitle: targetTitle,
+          headers: [],
+          rows: []
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+      var allVals = rSheet.getDataRange().getValues();
+      var headers = allVals[0] || [];
+      var rowsOut = [];
+      for (var ri = 1; ri < allVals.length; ri++) {
+        var rArr = allVals[ri];
+        var obj = {};
+        for (var ci = 0; ci < headers.length; ci++) {
+          var hk = String(headers[ci] || ("Col" + (ci + 1))).trim();
+          obj[hk] = rArr[ci];
+        }
+        rowsOut.push(obj);
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        paperTitle: targetTitle,
+        headers: headers,
+        rows: rowsOut
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     var sheets = ss.getSheets();
     
     var papers = [];
@@ -254,6 +288,31 @@ function doPost(e) {
         keySheet: keySheetName,
         resultsSheet: resultsSheetName,
         title: paperTitle
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // =============================================================
+    // ACTION 1B: DELETE A PAPER AND ITS RESULTS SHEET
+    // =============================================================
+    if (payload.action === 'deletePaper') {
+      var delTitle = String(payload.title || "").trim();
+      var candidates = [
+        sanitizeSheetName("Paper - " + delTitle),
+        sanitizeSheetName("Key - " + delTitle),
+        sanitizeSheetName("Results - " + delTitle)
+      ];
+      var deletedSheets = [];
+      for (var di = 0; di < candidates.length; di++) {
+        var sh = ss.getSheetByName(candidates[di]);
+        if (sh && ss.getSheets().length > 1) {
+          ss.deleteSheet(sh);
+          deletedSheets.push(candidates[di]);
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+        message: "Deleted paper '" + delTitle + "' and its results tabs.",
+        deletedSheets: deletedSheets
       })).setMimeType(ContentService.MimeType.JSON);
     }
 

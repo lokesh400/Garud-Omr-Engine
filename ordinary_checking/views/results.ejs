@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results • <%= paper.title %> • Ordinary OMR</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .ord-results-wrap {
+            width: 100%;
+            padding: 1.25rem 1.5rem 3rem;
+            box-sizing: border-box;
+        }
+        .ord-res-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow-xs);
+        }
+        .ord-res-title {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #0F172A;
+        }
+        .ord-res-sub {
+            margin: 4px 0 0 0;
+            font-size: 0.82rem;
+            color: #64748B;
+        }
+        .ord-res-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-xs);
+        }
+        .ord-res-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 0.85rem 1.25rem;
+            border-bottom: 1px solid #E2E8F0;
+            background: #F8FAFC;
+        }
+        .ord-res-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+        .ord-res-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+        .ord-res-table th {
+            background: #F1F5F9;
+            color: #334155;
+            font-weight: 700;
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid #CBD5E1;
+            white-space: nowrap;
+        }
+        .ord-res-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #E2E8F0;
+            color: #0F172A;
+            white-space: nowrap;
+        }
+        .ord-res-table tbody tr:hover td {
+            background: #F8FAFC;
+        }
+    </style>
+</head>
+
+<body>
+    <%- include('../../views/partials/sidebar_start', { activeNav: 'ordinary' }) %>
+    <div class="ord-results-wrap">
+        <header class="ord-res-header">
+            <div>
+                <h1 class="ord-res-title"><%= paper.title %> — Results</h1>
+                <p class="ord-res-sub">
+                    <strong><%= (rows || []).length %></strong> evaluated result(s)
+                    &bull; Source: <%= source === 'sheet' ? 'Google Sheet' : 'Live Session Cache' %>
+                </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <a href="/ordinary" class="btn btn-secondary btn-sm">&larr; Back to Ordinary Portal</a>
+                <a href="/ordinary/paper/<%= encodeURIComponent(paper.id) %>/scanner" class="btn btn-secondary btn-sm">Scanner</a>
+                <a href="/ordinary/paper/<%= encodeURIComponent(paper.id) %>/evaluator" class="btn btn-secondary btn-sm">Evaluator</a>
+                <a href="/ordinary/paper/<%= encodeURIComponent(paper.id) %>/results" class="btn btn-primary btn-sm">Refresh Results</a>
+            </div>
+        </header>
+
+        <section class="ord-res-card">
+            <div class="ord-res-toolbar">
+                <input type="search" id="ordResultsSearch" class="form-control"
+                    placeholder="Search by student name or roll number..."
+                    style="max-width: 320px; width: 100%;"
+                    oninput="filterOrdResults()">
+                <div style="font-size: 0.8rem; color: #64748B;">
+                    Sheet tab: <code>Results - <%= paper.title %></code>
+                </div>
+            </div>
+
+            <% if (rows && rows.length > 0 && headers && headers.length > 0) { %>
+                <div class="ord-res-table-wrap">
+                    <table class="ord-res-table" id="ordResultsTable">
+                        <thead>
+                            <tr>
+                                <% headers.forEach(function(h) { %>
+                                    <th><%= h %></th>
+                                <% }); %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% rows.forEach(function(r) { %>
+                                <tr class="ord-res-row" data-search="<%= Object.values(r).join(' ').toLowerCase() %>">
+                                    <% headers.forEach(function(h) { %>
+                                        <td><%= (r[h] !== undefined && r[h] !== null && r[h] !== '') ? r[h] : '-' %></td>
+                                    <% }); %>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div style="padding: 3rem 1.5rem; text-align: center; color: #64748B;">
+                    <div style="font-size: 1rem; font-weight: 700; color: #0F172A; margin-bottom: 6px;">No results found yet</div>
+                    <div style="font-size: 0.85rem;">
+                        Scan or evaluate sheets for <strong><%= paper.title %></strong> to see results here automatically.
+                    </div>
+                </div>
+            <% } %>
+        </section>
+    </div>
+
+    <script>
+        function filterOrdResults() {
+            const q = (document.getElementById('ordResultsSearch').value || '').trim().toLowerCase();
+            document.querySelectorAll('#ordResultsTable tbody .ord-res-row').forEach(tr => {
+                const hay = tr.getAttribute('data-search') || '';
+                tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
+            });
+        }
+    </script>
+    <%- include('../../views/partials/sidebar_end') %>
+</body>
+
+</html>
