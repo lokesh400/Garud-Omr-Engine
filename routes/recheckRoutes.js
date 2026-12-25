@@ -45,7 +45,7 @@ router.post('/recheck-requests', requireAuth, async (req, res) => {
             throw new Error((data && data.error) || 'Google Sheet did not accept the report.');
         }
 
-        return res.json({ success: true, message: 'Report recorded in Google Sheets.' });
+        return res.json({ success: true, message: 'Report submitted successfully.' });
     } catch (err) {
         return res.status(500).json({ success: false, error: err.message || 'Could not submit report.' });
     }

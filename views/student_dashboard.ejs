@@ -3635,7 +3635,7 @@
                     }
                 </script>
                 <!-- Per-Question Report Modal (Stored in Google Sheets) -->
-                <div id="studentRecheckModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 1200; align-items: center; justify-content: center; padding: 16px;">
+                <div id="studentRecheckModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
                     <div style="background: #FFFFFF; border-radius: 14px; width: 100%; max-width: 420px; box-shadow: 0 20px 50px rgba(15,23,42,0.25); overflow: hidden;">
                         <div style="padding: 15px 18px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
                             <div>
@@ -3702,7 +3702,7 @@
                             });
                             const data = await res.json();
                             if (!res.ok || !data.success) throw new Error(data.error || 'Could not submit report');
-                            alert('Report submitted to Google Sheets for Q' + questionNumber + ' (' + claimedAnswer + ').');
+                            alert('Report submitted for Q' + questionNumber + ' (' + claimedAnswer + ').');
                             closeRecheckModal();
                         } catch (err) {
                             alert(err.message);
