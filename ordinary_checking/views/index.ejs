@@ -27,6 +27,7 @@
             border-radius: var(--radius-lg);
             margin-bottom: 1.25rem;
             box-shadow: var(--shadow-xs);
+            width: 100%;
         }
 
         .ordinary-header-left {
@@ -521,508 +522,648 @@
 
 <body>
     <%- include('../../views/partials/sidebar_start', { activeNav: 'ordinary' }) %>
-    <div class="ordinary-container">
-        <!-- Success Alert -->
-        <% if (message) { %>
-            <div class="alert-banner-success">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span><%= message %></span>
-                </div>
-                <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: inherit; line-height: 1;">&times;</button>
-            </div>
-        <% } %>
-
-        <!-- Error Alert -->
-        <% if (error) { %>
-            <div class="alert-banner-error">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                    </svg>
-                    <span><%= error %></span>
-                </div>
-                <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: inherit; line-height: 1;">&times;</button>
-            </div>
-        <% } %>
-
-        <!-- Top Header Bar -->
-        <header class="ordinary-header-bar">
-            <div class="ordinary-header-left">
-                <a href="/" class="btn-back" title="Return to Main Portal">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M19 12H5M12 19l-7-7 7-7"></path>
-                    </svg>
-                    <span>Main Portal</span>
-                </a>
-
-                <span class="breadcrumb-sep">/</span>
-
-                <h1 class="ordinary-page-title">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                        <line x1="8" y1="13" x2="16" y2="13"></line>
-                        <line x1="8" y1="17" x2="16" y2="17"></line>
-                    </svg>
-                    <span>Ordinary OMR Portal</span>
-                </h1>
-
-                <span class="count-pill"><%= (papers || []).length %> <%= (papers || []).length === 1 ? 'Paper' : 'Papers' %></span>
-
-                <span class="status-chip status-ready" title="Configured via .env / Google Apps Script">
-                    <span class="status-dot-sm"></span> Google Sheet Cloud
-                </span>
-            </div>
-
-            <!-- Top Header Right Actions -->
-            <div class="ordinary-header-right">
-                <!-- Apps Script Button (Prominently on top, no raw URL exposed) -->
-                <button type="button" class="btn btn-outline" onclick="openScriptModal()" title="View Google Apps Script deployment code">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="16 18 22 12 16 6"></polyline>
-                        <polyline points="8 6 2 12 8 18"></polyline>
-                    </svg>
-                    <span>Apps Script</span>
-                </button>
-
-                <!-- Refresh / Sync from Sheet Button -->
-                <form action="/ordinary/sync-sheet" method="POST" style="display: inline; margin: 0;">
-                    <button type="submit" class="btn btn-outline" title="Pull latest paper keys and configurations from Google Spreadsheet">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+        <div class="ordinary-container">
+            <!-- Success Alert -->
+            <% if (message) { %>
+                <div class="alert-banner-success">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <span>Sync Sheet</span>
-                    </button>
-                </form>
+                        <span>
+                            <%= message %>
+                        </span>
+                    </div>
+                    <button type="button" onclick="this.parentElement.remove()"
+                        style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: inherit; line-height: 1;">&times;</button>
+                </div>
+                <% } %>
 
-                <!-- Create New Paper Button -->
-                <a href="/ordinary/paper/new" class="btn btn-primary" title="Create a new paper with dedicated Google Sheet tabs">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    <span>New Paper</span>
-                </a>
-            </div>
-        </header>
-
-        <!-- Directory Info Strip & Search Filter -->
-        <div class="directory-info-strip">
-            <div>
-                <h2 class="directory-heading">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="3" y1="9" x2="21" y2="9"></line>
-                        <line x1="9" y1="21" x2="9" y2="9"></line>
-                    </svg>
-                    Assessment Papers &amp; Results
-                </h2>
-                <p class="directory-subheading">
-                    Cloud-only assessments with automatic sheet isolation. Each paper manages its own dedicated answer key and results tab in Google Sheets.
-                </p>
-            </div>
-
-            <div class="search-box">
-                <span class="search-icon">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                </span>
-                <input type="text" id="paperSearchInput" placeholder="Filter papers..." oninput="filterPapers()" aria-label="Filter papers">
-            </div>
-        </div>
-
-        <!-- Papers Grid -->
-        <main class="ordinary-papers-grid" id="papersGrid">
-            <% (papers || []).forEach(function(p) { %>
-                <div class="ordinary-paper-card"
-                     data-title="<%= (p.title || '').toLowerCase() %>"
-                     data-subject="<%= (p.subject || '').toLowerCase() %>">
-                    <div>
-                        <!-- Header & Active Chip -->
-                        <div class="card-header-row">
-                            <div>
-                                <h3 class="card-title"><%= p.title %></h3>
-                                <div class="card-subject"><%= p.subject || 'General Assessment' %></div>
-                            </div>
-                        </div>
-
-                        <!-- Specs Row -->
-                        <div class="paper-specs-row">
-                            <span class="spec-chip" title="Total number of questions">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <!-- Error Alert -->
+                    <% if (error) { %>
+                        <div class="alert-banner-error">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="10"></circle>
-                                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
                                 </svg>
-                                <strong><%= p.totalQuestions %></strong> Qs
-                            </span>
-
-                            <span class="spec-chip" title="Maximum achievable marks">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                                </svg>
-                                <strong><%= p.maxMarks || (p.totalQuestions * 4) %></strong> Marks
-                            </span>
-
-                            <% const keyedCount = Object.keys(p.answerKey || {}).length; %>
-                            <span class="spec-chip <%= keyedCount > 0 ? 'spec-chip-keyed' : 'spec-chip-pending' %>" title="Keyed questions count">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                <strong><%= keyedCount %></strong> Keyed
-                            </span>
-                        </div>
-
-                        <!-- Google Sheet Tabs Reference Box -->
-                        <div class="sheet-tabs-box">
-                            <div style="display: flex; align-items: center; justify-content: space-between;">
-                                <span style="color: #64748B;">Key Tab:</span>
-                                <code>Key - <%= p.title %></code>
+                                <span>
+                                    <%= error %>
+                                </span>
                             </div>
-                            <div style="display: flex; align-items: center; justify-content: space-between;">
-                                <span style="color: #64748B;">Results Tab:</span>
-                                <code>Results - <%= p.title %></code>
-                            </div>
+                            <button type="button" onclick="this.parentElement.remove()"
+                                style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: inherit; line-height: 1;">&times;</button>
                         </div>
-                    </div>
+                        <% } %>
 
-                    <!-- Actions Area -->
+                            <!-- Top Header Bar -->
+                            <header class="ordinary-header-bar">
+                                <div class="ordinary-header-left">
+                                    <a href="/" class="btn-back" title="Return to Main Portal">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M19 12H5M12 19l-7-7 7-7"></path>
+                                        </svg>
+                                        <span>Main Portal</span>
+                                    </a>
+
+                                    <span class="breadcrumb-sep">/</span>
+
+                                    <h1 class="ordinary-page-title">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10B981"
+                                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline>
+                                            <line x1="8" y1="13" x2="16" y2="13"></line>
+                                            <line x1="8" y1="17" x2="16" y2="17"></line>
+                                        </svg>
+                                        <span>Ordinary OMR Portal</span>
+                                    </h1>
+
+                                    <span class="count-pill">
+                                        <%= (papers || []).length %>
+                                            <%= (papers || []).length===1 ? 'Paper' : 'Papers' %>
+                                    </span>
+
+                                    <span class="status-chip status-ready"
+                                        title="Configured via .env / Google Apps Script">
+                                        <span class="status-dot-sm"></span> Google Sheet Cloud
+                                    </span>
+                                </div>
+
+                                <!-- Top Header Right Actions -->
+                                <div class="ordinary-header-right">
+                                    <!-- Apps Script Button (Prominently on top, no raw URL exposed) -->
+                                    <button type="button" class="btn btn-outline" onclick="openScriptModal()"
+                                        title="View Google Apps Script deployment code">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="16 18 22 12 16 6"></polyline>
+                                            <polyline points="8 6 2 12 8 18"></polyline>
+                                        </svg>
+                                        <span>Apps Script</span>
+                                    </button>
+
+                                    <!-- Refresh / Sync from Sheet Button -->
+                                    <form action="/ordinary/sync-sheet" method="POST"
+                                        style="display: inline; margin: 0;">
+                                        <button type="submit" class="btn btn-outline"
+                                            title="Pull latest paper keys and configurations from Google Spreadsheet">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                                stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67">
+                                                </path>
+                                            </svg>
+                                            <span>Sync Sheet</span>
+                                        </button>
+                                    </form>
+
+                                    <!-- Create New Paper Button -->
+                                    <a href="/ordinary/paper/new" class="btn btn-primary"
+                                        title="Create a new paper with dedicated Google Sheet tabs">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                                        </svg>
+                                        <span>New Paper</span>
+                                    </a>
+                                </div>
+                            </header>
+
+                            <!-- Directory Info Strip & Search Filter -->
+                            <div class="directory-info-strip">
+                                <div>
+                                    <h2 class="directory-heading">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                            <line x1="3" y1="9" x2="21" y2="9"></line>
+                                            <line x1="9" y1="21" x2="9" y2="9"></line>
+                                        </svg>
+                                        Assessment Papers &amp; Results
+                                    </h2>
+                                    <p class="directory-subheading">
+                                        Cloud-only assessments with automatic sheet isolation. Each paper manages its
+                                        own dedicated answer key and results tab in Google Sheets.
+                                    </p>
+                                </div>
+
+                                <div class="search-box">
+                                    <span class="search-icon">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="11" cy="11" r="8"></circle>
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        </svg>
+                                    </span>
+                                    <input type="text" id="paperSearchInput" placeholder="Filter papers..."
+                                        oninput="filterPapers()" aria-label="Filter papers">
+                                </div>
+                            </div>
+
+                            <!-- Papers Grid -->
+                            <main class="ordinary-papers-grid" id="papersGrid">
+                                <% (papers || []).forEach(function(p) { %>
+                                    <div class="ordinary-paper-card" data-title="<%= (p.title || '').toLowerCase() %>"
+                                        data-subject="<%= (p.subject || '').toLowerCase() %>">
+                                        <div>
+                                            <!-- Header & Active Chip -->
+                                            <div class="card-header-row">
+                                                <div>
+                                                    <h3 class="card-title">
+                                                        <%= p.title %>
+                                                    </h3>
+                                                    <div class="card-subject">
+                                                        <%= p.subject || 'General Assessment' %>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Specs Row -->
+                                            <div class="paper-specs-row">
+                                                <span class="spec-chip" title="Total number of questions">
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <circle cx="12" cy="12" r="10"></circle>
+                                                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                                    </svg>
+                                                    <strong>
+                                                        <%= p.totalQuestions %>
+                                                    </strong> Qs
+                                                </span>
+
+                                                <span class="spec-chip" title="Maximum achievable marks">
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <polygon
+                                                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                                                        </polygon>
+                                                    </svg>
+                                                    <strong>
+                                                        <%= p.maxMarks || (p.totalQuestions * 4) %>
+                                                    </strong> Marks
+                                                </span>
+
+                                                <% const keyedCount=Object.keys(p.answerKey || {}).length; %>
+                                                    <span
+                                                        class="spec-chip <%= keyedCount > 0 ? 'spec-chip-keyed' : 'spec-chip-pending' %>"
+                                                        title="Keyed questions count">
+                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                            stroke="currentColor" stroke-width="2.2"
+                                                            stroke-linecap="round" stroke-linejoin="round"
+                                                            aria-hidden="true">
+                                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                                        </svg>
+                                                        <strong>
+                                                            <%= keyedCount %>
+                                                        </strong> Keyed
+                                                    </span>
+                                            </div>
+
+                                            <!-- Google Sheet Tabs Reference Box -->
+                                            <div class="sheet-tabs-box">
+                                                <div
+                                                    style="display: flex; align-items: center; justify-content: space-between;">
+                                                    <span style="color: #64748B;">Key Tab:</span>
+                                                    <code>Key - <%= p.title %></code>
+                                                </div>
+                                                <div
+                                                    style="display: flex; align-items: center; justify-content: space-between;">
+                                                    <span style="color: #64748B;">Results Tab:</span>
+                                                    <code>Results - <%= p.title %></code>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Actions Area -->
+                                        <div>
+                                            <!-- Primary Checking Tools -->
+                                            <div class="actions-primary-grid">
+                                                <a href="/ordinary/paper/<%= p.id %>/scanner"
+                                                    class="btn-action-pill btn-act-scanner"
+                                                    title="Launch live camera scanner for this paper">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <path
+                                                            d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                                                        </path>
+                                                        <circle cx="12" cy="13" r="4"></circle>
+                                                    </svg>
+                                                    <span>Scanner</span>
+                                                </a>
+
+                                                <a href="/ordinary/paper/<%= p.id %>/evaluator"
+                                                    class="btn-action-pill btn-act-evaluator"
+                                                    title="Upload/evaluate OMR image files for this paper">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <path
+                                                            d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z">
+                                                        </path>
+                                                    </svg>
+                                                    <span>Evaluator</span>
+                                                </a>
+                                            </div>
+
+                                            <!-- Secondary Actions Row -->
+                                            <div class="actions-secondary-row">
+                                                <div style="display: flex; align-items: center; gap: 6px;">
+                                                    <a href="/ordinary/paper/<%= p.id %>/edit"
+                                                        class="btn-action-pill btn-act-key"
+                                                        title="Edit paper answer key &amp; sections">
+                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                            stroke="currentColor" stroke-width="2"
+                                                            stroke-linecap="round" stroke-linejoin="round"
+                                                            aria-hidden="true">
+                                                            <path
+                                                                d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7">
+                                                            </path>
+                                                            <path
+                                                                d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z">
+                                                            </path>
+                                                        </svg>
+                                                        <span>Edit Key</span>
+                                                    </a>
+
+                                                    <a href="/ordinary/paper/<%= encodeURIComponent(p.id) %>/results"
+                                                        class="btn-action-pill btn-act-setactive"
+                                                        title="View evaluated student results for this paper">
+                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                            stroke="currentColor" stroke-width="2"
+                                                            stroke-linecap="round" stroke-linejoin="round"
+                                                            aria-hidden="true">
+                                                            <path d="M3 3v18h18"></path>
+                                                            <path d="M18 17V9"></path>
+                                                            <path d="M13 17V5"></path>
+                                                            <path d="M8 17v-3"></path>
+                                                        </svg>
+                                                        <span>Results</span>
+                                                    </a>
+                                                </div>
+
+                                                <button type="button" class="btn-action-pill btn-act-delete"
+                                                    data-paper-id="<%= p.id %>" data-paper-title="<%= p.title %>"
+                                                    onclick="openOrdinaryDeleteModal(this.dataset.paperId, this.dataset.paperTitle)"
+                                                    title="Delete paper and its results">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                        <path
+                                                            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                                        </path>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <% }); %>
+
+                                        <% if ((papers || []).length===0) { %>
+                                            <div
+                                                style="grid-column: 1 / -1; background: #FFFFFF; border: 1.5px dashed #CBD5E1; border-radius: 14px; padding: 3rem 1.5rem; text-align: center;">
+                                                <div
+                                                    style="width: 54px; height: 54px; border-radius: 14px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto;">
+                                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <path
+                                                            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z">
+                                                        </path>
+                                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                                    </svg>
+                                                </div>
+                                                <h3
+                                                    style="margin: 0 0 0.5rem 0; font-size: 1.15rem; font-weight: 700; color: #0F172A;">
+                                                    No Assessment Papers Found</h3>
+                                                <p
+                                                    style="color: #64748B; max-width: 440px; margin: 0 auto 1.5rem; font-size: 0.88rem; line-height: 1.5;">
+                                                    Your connected Google Spreadsheet currently has no papers
+                                                    configured. Click below to create your first assessment paper.
+                                                </p>
+                                                <a href="/ordinary/paper/new" class="btn btn-primary"
+                                                    style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 9px 18px;">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                                        stroke-linejoin="round" aria-hidden="true">
+                                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                    </svg>
+                                                    <span>Create First Paper</span>
+                                                </a>
+                                            </div>
+                                            <% } else { %>
+                                                <!-- Add Another Paper Dashed Card -->
+                                                <a href="/ordinary/paper/new" class="add-paper-dashed-card"
+                                                    title="Configure a new assessment paper">
+                                                    <div
+                                                        style="width: 48px; height: 48px; border-radius: 12px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;">
+                                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                                            stroke="currentColor" stroke-width="2.2"
+                                                            stroke-linecap="round" stroke-linejoin="round"
+                                                            aria-hidden="true">
+                                                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                        </svg>
+                                                    </div>
+                                                    <div
+                                                        style="font-size: 1rem; font-weight: 700; color: #0F172A; margin-bottom: 4px;">
+                                                        Create Another Paper
+                                                    </div>
+                                                    <div
+                                                        style="font-size: 0.8rem; color: #64748B; max-width: 240px; line-height: 1.4;">
+                                                        Sets up a new dedicated Answer Key &amp; Results sheet tab in
+                                                        your Google Spreadsheet.
+                                                    </div>
+                                                </a>
+                                                <% } %>
+                            </main>
+        </div>
+
+        <!-- Apps Script Code Modal Dialog -->
+        <dialog id="scriptModal" class="script-modal-dialog" closedby="any">
+            <div
+                style="padding: 16px 20px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="display: inline-flex; align-items: center; color: #10B981;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                    </span>
                     <div>
-                        <!-- Primary Checking Tools -->
-                        <div class="actions-primary-grid">
-                            <a href="/ordinary/paper/<%= p.id %>/scanner" class="btn-action-pill btn-act-scanner" title="Launch live camera scanner for this paper">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                                    <circle cx="12" cy="13" r="4"></circle>
-                                </svg>
-                                <span>Scanner</span>
-                            </a>
-
-                            <a href="/ordinary/paper/<%= p.id %>/evaluator" class="btn-action-pill btn-act-evaluator" title="Upload/evaluate OMR image files for this paper">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                                </svg>
-                                <span>Evaluator</span>
-                            </a>
-                        </div>
-
-                        <!-- Secondary Actions Row -->
-                        <div class="actions-secondary-row">
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <a href="/ordinary/paper/<%= p.id %>/edit" class="btn-action-pill btn-act-key" title="Edit paper answer key &amp; sections">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                    </svg>
-                                    <span>Edit Key</span>
-                                </a>
-
-                                <a href="/ordinary/paper/<%= encodeURIComponent(p.id) %>/results" class="btn-action-pill btn-act-setactive" title="View evaluated student results for this paper">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M3 3v18h18"></path>
-                                        <path d="M18 17V9"></path>
-                                        <path d="M13 17V5"></path>
-                                        <path d="M8 17v-3"></path>
-                                    </svg>
-                                    <span>Results</span>
-                                </a>
-                            </div>
-
-                            <button type="button" class="btn-action-pill btn-act-delete"
-                                data-paper-id="<%= p.id %>"
-                                data-paper-title="<%= p.title %>"
-                                onclick="openOrdinaryDeleteModal(this.dataset.paperId, this.dataset.paperTitle)"
-                                title="Delete paper and its results">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="3 6 5 6 21 6"></polyline>
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                </svg>
-                            </button>
-                        </div>
+                        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0F172A;">Google Apps Script
+                            Web App</h3>
+                        <div style="font-size: 0.78rem; color: #64748B; margin-top: 1px;">Deploy once inside your Google
+                            Spreadsheet (multi-paper ready)</div>
                     </div>
                 </div>
-            <% }); %>
+                <button type="button" onclick="closeScriptModal()"
+                    style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B; padding: 4px; line-height: 1;"
+                    aria-label="Close dialog">&times;</button>
+            </div>
 
-            <% if ((papers || []).length === 0) { %>
-                <div style="grid-column: 1 / -1; background: #FFFFFF; border: 1.5px dashed #CBD5E1; border-radius: 14px; padding: 3rem 1.5rem; text-align: center;">
-                    <div style="width: 54px; height: 54px; border-radius: 14px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto;">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                        </svg>
-                    </div>
-                    <h3 style="margin: 0 0 0.5rem 0; font-size: 1.15rem; font-weight: 700; color: #0F172A;">No Assessment Papers Found</h3>
-                    <p style="color: #64748B; max-width: 440px; margin: 0 auto 1.5rem; font-size: 0.88rem; line-height: 1.5;">
-                        Your connected Google Spreadsheet currently has no papers configured. Click below to create your first assessment paper.
-                    </p>
-                    <a href="/ordinary/paper/new" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 9px 18px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                        <span>Create First Paper</span>
-                    </a>
+            <div style="padding: 20px;">
+                <div
+                    style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.82rem; color: #475569; line-height: 1.5;">
+                    In your Google Spreadsheet, click <strong>Extensions &gt; Apps Script</strong>, paste this entire
+                    code into <code>Code.gs</code>, and click <strong>Deploy &gt; New deployment</strong> (Type: <em>Web
+                        App</em>, Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).
                 </div>
-            <% } else { %>
-                <!-- Add Another Paper Dashed Card -->
-                <a href="/ordinary/paper/new" class="add-paper-dashed-card" title="Configure a new assessment paper">
-                    <div style="width: 48px; height: 48px; border-radius: 12px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                    </div>
-                    <div style="font-size: 1rem; font-weight: 700; color: #0F172A; margin-bottom: 4px;">
-                        Create Another Paper
-                    </div>
-                    <div style="font-size: 0.8rem; color: #64748B; max-width: 240px; line-height: 1.4;">
-                        Sets up a new dedicated Answer Key &amp; Results sheet tab in your Google Spreadsheet.
-                    </div>
-                </a>
-            <% } %>
-        </main>
-    </div>
 
-    <!-- Apps Script Code Modal Dialog -->
-    <dialog id="scriptModal" class="script-modal-dialog" closedby="any">
-        <div style="padding: 16px 20px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="display: inline-flex; align-items: center; color: #10B981;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="16 18 22 12 16 6"></polyline>
-                        <polyline points="8 6 2 12 8 18"></polyline>
-                    </svg>
-                </span>
+                <textarea id="appsScriptTextarea" readonly rows="16"
+                    style="width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; padding: 12px; border: 1px solid #CBD5E1; border-radius: 8px; box-sizing: border-box; background: #0F172A; color: #F8FAFC; resize: vertical;"><%= appsScriptCode %></textarea>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+                    <span id="copySuccessMsg"
+                        style="font-size: 0.82rem; color: #16A34A; font-weight: 600; display: none;">
+                        ✓ Code copied to clipboard!
+                    </span>
+                    <div style="display: flex; gap: 8px; margin-left: auto;">
+                        <button type="button" class="btn btn-primary" onclick="copyScriptCode()"
+                            style="display: inline-flex; align-items: center; gap: 6px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span>Copy Code</span>
+                        </button>
+                        <button type="button" class="btn btn-outline" onclick="closeScriptModal()">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Email Verification Modal for Ordinary Paper Deletion -->
+        <dialog id="ordinaryDeleteModal" class="script-modal-dialog" closedby="any" aria-labelledby="ordDelModalTitle"
+            style="max-width: 460px;">
+            <div
+                style="padding: 14px 18px; border-bottom: 1px solid #FECACA; background: #FEF2F2; display: flex; justify-content: space-between; align-items: center;">
                 <div>
-                    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0F172A;">Google Apps Script Web App</h3>
-                    <div style="font-size: 0.78rem; color: #64748B; margin-top: 1px;">Deploy once inside your Google Spreadsheet (multi-paper ready)</div>
-                </div>
-            </div>
-            <button type="button" onclick="closeScriptModal()" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B; padding: 4px; line-height: 1;" aria-label="Close dialog">&times;</button>
-        </div>
-
-        <div style="padding: 20px;">
-            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.82rem; color: #475569; line-height: 1.5;">
-                In your Google Spreadsheet, click <strong>Extensions &gt; Apps Script</strong>, paste this entire code into <code>Code.gs</code>, and click <strong>Deploy &gt; New deployment</strong> (Type: <em>Web App</em>, Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).
-            </div>
-
-            <textarea id="appsScriptTextarea" readonly rows="16"
-                      style="width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; padding: 12px; border: 1px solid #CBD5E1; border-radius: 8px; box-sizing: border-box; background: #0F172A; color: #F8FAFC; resize: vertical;"><%= appsScriptCode %></textarea>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
-                <span id="copySuccessMsg" style="font-size: 0.82rem; color: #16A34A; font-weight: 600; display: none;">
-                    ✓ Code copied to clipboard!
-                </span>
-                <div style="display: flex; gap: 8px; margin-left: auto;">
-                    <button type="button" class="btn btn-primary" onclick="copyScriptCode()" style="display: inline-flex; align-items: center; gap: 6px;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        <span>Copy Code</span>
-                    </button>
-                    <button type="button" class="btn btn-outline" onclick="closeScriptModal()">
-                        Close
-                    </button>
-                </div>
-            </div>
-        </div>
-    </dialog>
-
-    <!-- Email Verification Modal for Ordinary Paper Deletion -->
-    <dialog id="ordinaryDeleteModal" class="script-modal-dialog" closedby="any" aria-labelledby="ordDelModalTitle" style="max-width: 460px;">
-        <div style="padding: 14px 18px; border-bottom: 1px solid #FECACA; background: #FEF2F2; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-                <h1 id="ordDelModalTitle" style="margin: 0; font-size: 1rem; font-weight: 700; color: #7F1D1D;">Verify Deletion via Email</h1>
-                <div style="font-size: 0.76rem; color: #991B1B;">Email OTP confirmation is required before deleting</div>
-            </div>
-            <button type="button" onclick="closeOrdinaryDeleteModal()" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B; padding: 4px; line-height: 1;" aria-label="Close deletion verification modal">&times;</button>
-        </div>
-        <div style="padding: 18px;">
-            <div style="background: #FFF5F5; border: 1px solid #FED7D7; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.83rem; color: #334155;">
-                <div style="font-weight: 700; color: #0F172A;" id="ordDelTargetTitle">Paper</div>
-                <div style="color: #64748B; margin-top: 2px;">Removes paper from local portal list (Google Sheet tabs remain safe).</div>
-            </div>
-
-            <div id="ordDelStep1">
-                <div id="ordDelErr1" role="alert" style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;"></div>
-                <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                    <button type="button" class="btn btn-outline" onclick="closeOrdinaryDeleteModal()">Cancel</button>
-                    <button type="button" class="btn btn-primary" id="ordBtnSendOtp" onclick="sendOrdinaryDeleteOtp()" style="background: #DC2626; border-color: #DC2626;">Send Verification Email</button>
-                </div>
-            </div>
-
-            <form id="ordDelStep2" onsubmit="confirmOrdinaryDeleteSubmit(event)" style="display: none;">
-                <div style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; margin-bottom: 12px;">
-                    Code sent to <strong id="ordDelEmailHint">admin email</strong>.
-                </div>
-                <label for="ordDelOtpInput" style="display: block; font-size: 0.82rem; font-weight: 700; color: #1E293B; margin-bottom: 6px;">Enter 6-Digit Email OTP</label>
-                <input type="text" id="ordDelOtpInput" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" placeholder="------" required
-                       style="width: 100%; box-sizing: border-box; text-align: center; font-size: 1.5rem; letter-spacing: 8px; font-family: monospace; font-weight: 800; padding: 9px 12px; border: 2px solid #CBD5E1; border-radius: 8px; color: #B91C1C; margin-bottom: 10px;">
-                <div id="ordDelErr2" role="alert" style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;"></div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <button type="button" id="ordBtnResend" onclick="sendOrdinaryDeleteOtp(true)" style="background: none; border: none; color: #2563EB; font-weight: 600; font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0;">Resend Email</button>
-                    <div style="display: flex; gap: 8px;">
-                        <button type="button" class="btn btn-outline" onclick="closeOrdinaryDeleteModal()">Cancel</button>
-                        <button type="submit" class="btn btn-primary" id="ordBtnConfirmDel" style="background: #DC2626; border-color: #DC2626;">Verify &amp; Delete</button>
+                    <h1 id="ordDelModalTitle" style="margin: 0; font-size: 1rem; font-weight: 700; color: #7F1D1D;">
+                        Verify Deletion via Email</h1>
+                    <div style="font-size: 0.76rem; color: #991B1B;">Email OTP confirmation is required before deleting
                     </div>
                 </div>
-            </form>
-        </div>
-    </dialog>
+                <button type="button" onclick="closeOrdinaryDeleteModal()"
+                    style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #64748B; padding: 4px; line-height: 1;"
+                    aria-label="Close deletion verification modal">&times;</button>
+            </div>
+            <div style="padding: 18px;">
+                <div
+                    style="background: #FFF5F5; border: 1px solid #FED7D7; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.83rem; color: #334155;">
+                    <div style="font-weight: 700; color: #0F172A;" id="ordDelTargetTitle">Paper</div>
+                    <div style="color: #64748B; margin-top: 2px;">Removes paper from local portal list (Google Sheet
+                        tabs remain safe).</div>
+                </div>
 
-    <script>
-        let ordTargetDeleteId = '';
+                <div id="ordDelStep1">
+                    <div id="ordDelErr1" role="alert"
+                        style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="button" class="btn btn-outline"
+                            onclick="closeOrdinaryDeleteModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="ordBtnSendOtp"
+                            onclick="sendOrdinaryDeleteOtp()" style="background: #DC2626; border-color: #DC2626;">Send
+                            Verification Email</button>
+                    </div>
+                </div>
 
-        function openOrdinaryDeleteModal(paperId, paperTitle) {
-            ordTargetDeleteId = String(paperId || '');
-            document.getElementById('ordDelTargetTitle').textContent = paperTitle || ordTargetDeleteId;
-            document.getElementById('ordDelStep1').style.display = 'block';
-            document.getElementById('ordDelStep2').style.display = 'none';
-            document.getElementById('ordDelErr1').style.display = 'none';
-            document.getElementById('ordDelErr2').style.display = 'none';
-            document.getElementById('ordDelOtpInput').value = '';
-            const dlg = document.getElementById('ordinaryDeleteModal');
-            if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
-        }
+                <form id="ordDelStep2" onsubmit="confirmOrdinaryDeleteSubmit(event)" style="display: none;">
+                    <div
+                        style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; margin-bottom: 12px;">
+                        Code sent to <strong id="ordDelEmailHint">admin email</strong>.
+                    </div>
+                    <label for="ordDelOtpInput"
+                        style="display: block; font-size: 0.82rem; font-weight: 700; color: #1E293B; margin-bottom: 6px;">Enter
+                        6-Digit Email OTP</label>
+                    <input type="text" id="ordDelOtpInput" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                        autocomplete="one-time-code" placeholder="------" required
+                        style="width: 100%; box-sizing: border-box; text-align: center; font-size: 1.5rem; letter-spacing: 8px; font-family: monospace; font-weight: 800; padding: 9px 12px; border: 2px solid #CBD5E1; border-radius: 8px; color: #B91C1C; margin-bottom: 10px;">
+                    <div id="ordDelErr2" role="alert"
+                        style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px;">
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <button type="button" id="ordBtnResend" onclick="sendOrdinaryDeleteOtp(true)"
+                            style="background: none; border: none; color: #2563EB; font-weight: 600; font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0;">Resend
+                            Email</button>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn btn-outline"
+                                onclick="closeOrdinaryDeleteModal()">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="ordBtnConfirmDel"
+                                style="background: #DC2626; border-color: #DC2626;">Verify &amp; Delete</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </dialog>
 
-        function closeOrdinaryDeleteModal() {
-            ordTargetDeleteId = '';
-            const dlg = document.getElementById('ordinaryDeleteModal');
-            if (dlg && typeof dlg.close === 'function' && dlg.open) dlg.close();
-        }
+        <script>
+            let ordTargetDeleteId = '';
 
-        async function sendOrdinaryDeleteOtp(isResend) {
-            if (!ordTargetDeleteId) return;
-            const err1 = document.getElementById('ordDelErr1');
-            const err2 = document.getElementById('ordDelErr2');
-            const btn = document.getElementById('ordBtnSendOtp');
-            err1.style.display = 'none';
-            err2.style.display = 'none';
-            if (!isResend && btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
-            try {
-                const res = await fetch('/ordinary/delete-verify/request', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ targetId: ordTargetDeleteId })
+            function openOrdinaryDeleteModal(paperId, paperTitle) {
+                ordTargetDeleteId = String(paperId || '');
+                document.getElementById('ordDelTargetTitle').textContent = paperTitle || ordTargetDeleteId;
+                document.getElementById('ordDelStep1').style.display = 'block';
+                document.getElementById('ordDelStep2').style.display = 'none';
+                document.getElementById('ordDelErr1').style.display = 'none';
+                document.getElementById('ordDelErr2').style.display = 'none';
+                document.getElementById('ordDelOtpInput').value = '';
+                const dlg = document.getElementById('ordinaryDeleteModal');
+                if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+            }
+
+            function closeOrdinaryDeleteModal() {
+                ordTargetDeleteId = '';
+                const dlg = document.getElementById('ordinaryDeleteModal');
+                if (dlg && typeof dlg.close === 'function' && dlg.open) dlg.close();
+            }
+
+            async function sendOrdinaryDeleteOtp(isResend) {
+                if (!ordTargetDeleteId) return;
+                const err1 = document.getElementById('ordDelErr1');
+                const err2 = document.getElementById('ordDelErr2');
+                const btn = document.getElementById('ordBtnSendOtp');
+                err1.style.display = 'none';
+                err2.style.display = 'none';
+                if (!isResend && btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+                try {
+                    const res = await fetch('/ordinary/delete-verify/request', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ targetId: ordTargetDeleteId })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Could not send verification email.');
+                    document.getElementById('ordDelEmailHint').textContent = data.emailHint || 'admin email';
+                    document.getElementById('ordDelStep1').style.display = 'none';
+                    document.getElementById('ordDelStep2').style.display = 'block';
+                    setTimeout(() => document.getElementById('ordDelOtpInput').focus(), 40);
+                } catch (err) {
+                    const box = isResend ? err2 : err1;
+                    box.textContent = err.message;
+                    box.style.display = 'block';
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Send Verification Email'; }
+                }
+            }
+
+            async function confirmOrdinaryDeleteSubmit(e) {
+                e.preventDefault();
+                const otp = String(document.getElementById('ordDelOtpInput').value || '').trim();
+                const err2 = document.getElementById('ordDelErr2');
+                const btn = document.getElementById('ordBtnConfirmDel');
+                if (!/^\d{6}$/.test(otp)) {
+                    err2.textContent = 'Please enter the valid 6-digit OTP sent to your email.';
+                    err2.style.display = 'block';
+                    return;
+                }
+                err2.style.display = 'none';
+                btn.disabled = true;
+                btn.textContent = 'Verifying...';
+                try {
+                    const res = await fetch('/ordinary/paper/' + encodeURIComponent(ordTargetDeleteId) + '/delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Delete-OTP': otp },
+                        body: JSON.stringify({ deleteOtp: otp })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Verification failed.');
+                    closeOrdinaryDeleteModal();
+                    window.location.href = '/ordinary?message=' + encodeURIComponent(data.message || 'Paper removed.');
+                } catch (err) {
+                    err2.textContent = err.message;
+                    err2.style.display = 'block';
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Verify & Delete';
+                }
+            }
+
+            function openScriptModal() {
+                const modal = document.getElementById('scriptModal');
+                if (modal) {
+                    if (typeof modal.showModal === 'function') {
+                        modal.showModal();
+                    } else {
+                        modal.setAttribute('open', '');
+                    }
+                }
+            }
+
+            function closeScriptModal() {
+                const modal = document.getElementById('scriptModal');
+                if (modal) {
+                    if (typeof modal.close === 'function') {
+                        modal.close();
+                    } else {
+                        modal.removeAttribute('open');
+                    }
+                }
+            }
+
+            // Close on backdrop click
+            const scriptModalElem = document.getElementById('scriptModal');
+            if (scriptModalElem) {
+                scriptModalElem.addEventListener('click', function (e) {
+                    if (e.target === scriptModalElem) {
+                        closeScriptModal();
+                    }
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) throw new Error(data.error || 'Could not send verification email.');
-                document.getElementById('ordDelEmailHint').textContent = data.emailHint || 'admin email';
-                document.getElementById('ordDelStep1').style.display = 'none';
-                document.getElementById('ordDelStep2').style.display = 'block';
-                setTimeout(() => document.getElementById('ordDelOtpInput').focus(), 40);
-            } catch (err) {
-                const box = isResend ? err2 : err1;
-                box.textContent = err.message;
-                box.style.display = 'block';
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = 'Send Verification Email'; }
             }
-        }
 
-        async function confirmOrdinaryDeleteSubmit(e) {
-            e.preventDefault();
-            const otp = String(document.getElementById('ordDelOtpInput').value || '').trim();
-            const err2 = document.getElementById('ordDelErr2');
-            const btn = document.getElementById('ordBtnConfirmDel');
-            if (!/^\d{6}$/.test(otp)) {
-                err2.textContent = 'Please enter the valid 6-digit OTP sent to your email.';
-                err2.style.display = 'block';
-                return;
-            }
-            err2.style.display = 'none';
-            btn.disabled = true;
-            btn.textContent = 'Verifying...';
-            try {
-                const res = await fetch('/ordinary/paper/' + encodeURIComponent(ordTargetDeleteId) + '/delete', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Delete-OTP': otp },
-                    body: JSON.stringify({ deleteOtp: otp })
+            function copyScriptCode() {
+                const textarea = document.getElementById('appsScriptTextarea');
+                if (!textarea) return;
+                navigator.clipboard.writeText(textarea.value).then(() => {
+                    const msg = document.getElementById('copySuccessMsg');
+                    if (msg) {
+                        msg.style.display = 'inline';
+                        setTimeout(() => { msg.style.display = 'none'; }, 3000);
+                    }
+                }).catch(() => {
+                    textarea.select();
+                    document.execCommand('copy');
+                    alert('Copied Apps Script code to clipboard!');
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) throw new Error(data.error || 'Verification failed.');
-                closeOrdinaryDeleteModal();
-                window.location.href = '/ordinary?message=' + encodeURIComponent(data.message || 'Paper removed.');
-            } catch (err) {
-                err2.textContent = err.message;
-                err2.style.display = 'block';
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Verify & Delete';
             }
-        }
 
-        function openScriptModal() {
-            const modal = document.getElementById('scriptModal');
-            if (modal) {
-                if (typeof modal.showModal === 'function') {
-                    modal.showModal();
-                } else {
-                    modal.setAttribute('open', '');
-                }
+            function filterPapers() {
+                const q = (document.getElementById('paperSearchInput').value || '').toLowerCase().trim();
+                const cards = document.querySelectorAll('.ordinary-paper-card');
+                cards.forEach(card => {
+                    const title = card.getAttribute('data-title') || '';
+                    const subject = card.getAttribute('data-subject') || '';
+                    if (!q || title.includes(q) || subject.includes(q)) {
+                        card.style.display = '';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
             }
-        }
-
-        function closeScriptModal() {
-            const modal = document.getElementById('scriptModal');
-            if (modal) {
-                if (typeof modal.close === 'function') {
-                    modal.close();
-                } else {
-                    modal.removeAttribute('open');
-                }
-            }
-        }
-
-        // Close on backdrop click
-        const scriptModalElem = document.getElementById('scriptModal');
-        if (scriptModalElem) {
-            scriptModalElem.addEventListener('click', function(e) {
-                if (e.target === scriptModalElem) {
-                    closeScriptModal();
-                }
-            });
-        }
-
-        function copyScriptCode() {
-            const textarea = document.getElementById('appsScriptTextarea');
-            if (!textarea) return;
-            navigator.clipboard.writeText(textarea.value).then(() => {
-                const msg = document.getElementById('copySuccessMsg');
-                if (msg) {
-                    msg.style.display = 'inline';
-                    setTimeout(() => { msg.style.display = 'none'; }, 3000);
-                }
-            }).catch(() => {
-                textarea.select();
-                document.execCommand('copy');
-                alert('Copied Apps Script code to clipboard!');
-            });
-        }
-
-        function filterPapers() {
-            const q = (document.getElementById('paperSearchInput').value || '').toLowerCase().trim();
-            const cards = document.querySelectorAll('.ordinary-paper-card');
-            cards.forEach(card => {
-                const title = card.getAttribute('data-title') || '';
-                const subject = card.getAttribute('data-subject') || '';
-                if (!q || title.includes(q) || subject.includes(q)) {
-                    card.style.display = '';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
-    </script>
-    <%- include('../../views/partials/sidebar_end') %>
+        </script>
+        <%- include('../../views/partials/sidebar_end') %>
 </body>
 
 </html>

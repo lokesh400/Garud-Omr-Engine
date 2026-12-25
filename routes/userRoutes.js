@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const Batch = require('../models/Batch');
 const Paper = require('../models/Paper');
 const Submission = require('../models/Submission');
 const {
@@ -39,18 +40,86 @@ router.get('/users', requireAdmin, async (req, res) => {
         const users = await User.find()
             .select('-hash -salt -resetPasswordOtp -resetPasswordOtpExpires -resetPasswordOtpAttempts -resetPasswordLastRequestedAt -twoFactorOtp -twoFactorOtpExpires -twoFactorOtpAttempts -twoFactorLastRequestedAt')
             .sort({ role: 1, createdAt: -1 });
+        const batches = await Batch.find().sort({ prefix: 1 }).lean();
         const bulkReport = (req.session && req.session.bulkImportReport) ? req.session.bulkImportReport : null;
         if (req.session && req.session.bulkImportReport) {
             delete req.session.bulkImportReport;
         }
         res.render('users', {
             users,
+            batches,
             error: req.query.error || null,
             message: req.query.message || null,
             bulkReport
         });
     } catch (err) {
         res.status(500).send('Error loading users: ' + err.message);
+    }
+});
+
+// Add or update a Batch/Class mapped to first 5 roll digits
+router.post('/users/batches', requireAdmin, async (req, res) => {
+    try {
+        const prefix = String((req.body && req.body.prefix) || '').trim();
+        const name = String((req.body && req.body.name) || '').trim();
+        if (!/^\d{5}$/.test(prefix)) {
+            return res.status(400).json({ success: false, error: 'First 5 roll digits must be exactly 5 numbers (e.g. 26111).' });
+        }
+        if (!name) {
+            return res.status(400).json({ success: false, error: 'Class / batch name is required.' });
+        }
+        const batch = await Batch.findOneAndUpdate(
+            { prefix },
+            { prefix, name },
+            { upsert: true, new: true, runValidators: true }
+        );
+        return res.json({ success: true, batch });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message || 'Could not save batch.' });
+    }
+});
+
+// Update an existing Batch/Class by ID
+router.put('/users/batches/:batchId', requireAdmin, async (req, res) => {
+    try {
+        if (!isValidMongoId(req.params.batchId)) {
+            return res.status(400).json({ success: false, error: 'Invalid batch identifier.' });
+        }
+        const prefix = String((req.body && req.body.prefix) || '').trim();
+        const name = String((req.body && req.body.name) || '').trim();
+        if (!/^\d{5}$/.test(prefix)) {
+            return res.status(400).json({ success: false, error: 'First 5 roll digits must be exactly 5 numbers (e.g. 26111).' });
+        }
+        if (!name) {
+            return res.status(400).json({ success: false, error: 'Class / batch name is required.' });
+        }
+        const batch = await Batch.findByIdAndUpdate(
+            req.params.batchId,
+            { prefix, name },
+            { new: true, runValidators: true }
+        );
+        if (!batch) {
+            return res.status(404).json({ success: false, error: 'Batch not found.' });
+        }
+        return res.json({ success: true, batch });
+    } catch (err) {
+        if (err && err.code === 11000) {
+            return res.status(409).json({ success: false, error: 'Another batch already uses those 5 digits.' });
+        }
+        return res.status(500).json({ success: false, error: err.message || 'Could not update batch.' });
+    }
+});
+
+// Delete a Batch/Class
+router.delete('/users/batches/:batchId', requireAdmin, async (req, res) => {
+    try {
+        if (!isValidMongoId(req.params.batchId)) {
+            return res.status(400).json({ success: false, error: 'Invalid batch identifier.' });
+        }
+        await Batch.findByIdAndDelete(req.params.batchId);
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message || 'Could not delete batch.' });
     }
 });
 

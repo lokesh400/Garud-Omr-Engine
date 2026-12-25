@@ -79,7 +79,9 @@
 }
 
 /* Global Reset & Base */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -111,7 +113,8 @@ body {
 }
 
 /* Scrollbar: cleanly hidden while keeping full scrolling ability */
-html, body {
+html,
+body {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -147,14 +150,19 @@ html, body {
   padding: 2rem 1.5rem 4rem 1.5rem;
 }
 
-@media (max-width: 640px) {
+/* @media (max-width: 640px) {
   .container {
     padding: 1.25rem 1rem 3rem 1rem;
   }
-}
+} */
 
 /* Typography Hierarchy */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   color: var(--text-main);
   margin-top: 0;
@@ -416,7 +424,8 @@ header.app-header {
   position: relative;
 }
 
-.dropzone:hover, .dropzone.dragover {
+.dropzone:hover,
+.dropzone.dragover {
   border-color: var(--primary);
   background: var(--primary-light);
 }
@@ -456,7 +465,8 @@ header.app-header {
   transition: var(--transition);
 }
 
-.answer-input-group:hover, .answer-input-group.filled {
+.answer-input-group:hover,
+.answer-input-group.filled {
   background: #FFFFFF;
   border-color: var(--primary);
 }
@@ -627,9 +637,17 @@ dialog::backdrop {
 
 /* Responsive Overrides */
 @media (max-width: 640px) {
-  h1 { font-size: 1.45rem; }
-  h2 { font-size: 1.2rem; }
-  h3 { font-size: 1.05rem; }
+  h1 {
+    font-size: 1.45rem;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+  }
 
   header.app-header {
     padding: 0.9rem 1rem;
@@ -663,14 +681,18 @@ dialog::backdrop {
     -webkit-overflow-scrolling: touch;
   }
 
-  .data-table th, .data-table td {
+  .data-table th,
+  .data-table td {
     padding: 9px 10px;
     font-size: 0.8125rem;
   }
 }
 
 @media (max-width: 380px) {
-  .roll-boxes-wrap { gap: 4px; }
+  .roll-boxes-wrap {
+    gap: 4px;
+  }
+
   .roll-digit-box {
     width: 27px;
     height: 36px;
@@ -692,6 +714,8 @@ dialog::backdrop {
 }
 
 .app-main-col {
+  flex: 1;
+  width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -700,6 +724,7 @@ dialog::backdrop {
 
 .app-main-body {
   flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
@@ -830,6 +855,7 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .app-sidebar,
   .sidebar-backdrop {
     transition: none;

@@ -877,6 +877,15 @@
                 </div>
 
                 <div class="um-header-actions">
+                    <button type="button" class="btn-um-secondary" onclick="openBatchesModal()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                        Manage Batches
+                    </button>
+
                     <button type="button" class="btn-um-secondary" onclick="openBulkUploadModal()">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1032,18 +1041,27 @@
                                         </button>
                                     </div>
 
-                                    <div class="um-search-wrap">
-                                        <span class="um-search-icon" aria-hidden="true">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                                stroke-linejoin="round">
-                                                <circle cx="11" cy="11" r="8"></circle>
-                                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                            </svg>
-                                        </span>
-                                        <input type="search" id="umUserSearch"
-                                            placeholder="Search by name, roll, or username..."
-                                            oninput="filterUsersTable()">
+                                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                        <select id="umBatchFilter" onchange="filterUsersTable()" style="padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.84rem; font-weight: 600; color: var(--text-main); background: #FFFFFF;">
+                                            <option value="all">All Batches</option>
+                                            <% ((typeof batches !== 'undefined' && Array.isArray(batches)) ? batches : []).forEach(b => { %>
+                                                <option value="<%= b.prefix %>"><%= b.name %> (<%= b.prefix %>)</option>
+                                            <% }); %>
+                                            <option value="unassigned">Unassigned</option>
+                                        </select>
+                                        <div class="um-search-wrap">
+                                            <span class="um-search-icon" aria-hidden="true">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                    stroke-linejoin="round">
+                                                    <circle cx="11" cy="11" r="8"></circle>
+                                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                                </svg>
+                                            </span>
+                                            <input type="search" id="umUserSearch"
+                                                placeholder="Search by name, roll, or username..."
+                                                oninput="filterUsersTable()">
+                                        </div>
                                     </div>
                                 </div>
 
@@ -1056,6 +1074,7 @@
                                                     <th>User Account</th>
                                                     <th>Role</th>
                                                     <th>Roll Number</th>
+                                                    <th>Batch</th>
                                                     <th style="text-align: center; width: 72px;">Email</th>
                                                     <th style="text-align: center; width: 72px;">Phone</th>
                                                     <th style="text-align: right;">Actions</th>
@@ -1078,9 +1097,14 @@
                                                             .map(w=> w[0])
                                                             .join('')
                                                             .toUpperCase() || 'U';
+                                                            const _batches = (typeof batches !== 'undefined' && Array.isArray(batches)) ? batches : [];
+                                                            const _rollPrefix = rollStr.slice(0, 5);
+                                                            const _matchedBatch = (roleStr === 'student' && _rollPrefix.length === 5) ? _batches.find(b => b.prefix === _rollPrefix) : null;
+                                                            const _batchName = _matchedBatch ? _matchedBatch.name : '';
                                                             %>
                                                             <tr class="user-row" data-role="<%= roleStr %>"
-                                                                data-search="<%= searchContent %>"
+                                                                data-batch="<%= _matchedBatch ? _matchedBatch.prefix : '' %>"
+                                                                data-search="<%= searchContent %> <%= _batchName.toLowerCase() %>"
                                                                 id="row-<%= u._id %>">
                                                                 <td>
                                                                     <div class="um-user-cell">
@@ -1131,6 +1155,13 @@
                                                                                 <span
                                                                                     style="color: #94A3B8; font-size: 0.8rem;">&mdash;</span>
                                                                                 <% } %>
+                                                                </td>
+                                                                <td style="text-align: center;">
+                                                                    <% if (_batchName) { %>
+                                                                        <span style="display: inline-block; padding: 3px 9px; border-radius: 999px; background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; font-size: 0.76rem; font-weight: 700; white-space: nowrap;"><%= _batchName %></span>
+                                                                    <% } else { %>
+                                                                        <span style="color: #94A3B8; font-size: 0.8rem;">&mdash;</span>
+                                                                    <% } %>
                                                                 </td>
                                                                 <td id="email-cell-<%= u._id %>"
                                                                     style="text-align: center;">
@@ -1283,9 +1314,7 @@
                                                                                     title="Edit user display name"
                                                                                     aria-label="Edit user display name"
                                                                                     style="padding: 5px 7px;"
-                                                                                    onclick="openEditNameModal('<%= u._id %>', '<%= nameStr.replace(/'/g, "\\'") %>', '<%=
-                                                                                        userStr.replace(/'/g, "\\'" ) %>
-                                                                                        ')">
+                                                                                    onclick="openEditNameModal('<%= u._id %>', '<%= nameStr.replace(/'/g, "\\'") %>', '<%= userStr.replace(/'/g, "\\'") %>')">
                                                                                         <svg width="13" height="13"
                                                                                             viewBox="0 0 24 24"
                                                                                             fill="none"
@@ -1308,9 +1337,7 @@
                                                                                     title="Reset password for this user"
                                                                                     aria-label="Reset password"
                                                                                     style="padding: 5px 7px;"
-                                                                                    onclick="openResetPasswordModal('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%=
-                                                                                        nameStr.replace(/'/g, "\\'" ) %>
-                                                                                        ')">
+                                                                                    onclick="openResetPasswordModal('<%= u._id %>', '<%= userStr.replace(/'/g, "\\'") %>', '<%= nameStr.replace(/'/g, "\\'") %>')">
                                                                                         <svg width="13" height="13"
                                                                                             viewBox="0 0 24 24"
                                                                                             fill="none"
@@ -1821,16 +1848,20 @@
 
             function filterUsersTable() {
                 const query = (document.getElementById('umUserSearch').value || '').toLowerCase().trim();
+                const batchFilterEl = document.getElementById('umBatchFilter');
+                const batchFilter = batchFilterEl ? batchFilterEl.value : 'all';
                 const rows = document.querySelectorAll('.user-row');
                 let visibleCount = 0;
 
                 rows.forEach(row => {
                     const searchStr = row.getAttribute('data-search') || '';
                     const roleStr = row.getAttribute('data-role') || '';
+                    const batchStr = row.getAttribute('data-batch') || '';
                     const matchesRole = (currentRoleFilter === 'all') || (roleStr === currentRoleFilter);
+                    const matchesBatch = (batchFilter === 'all') || (batchFilter === 'unassigned' ? !batchStr : batchStr === batchFilter);
                     const matchesQuery = !query || searchStr.includes(query);
 
-                    const show = matchesRole && matchesQuery;
+                    const show = matchesRole && matchesBatch && matchesQuery;
                     row.style.display = show ? '' : 'none';
                     if (show) visibleCount++;
                 });
@@ -1838,6 +1869,74 @@
                 const emptyBox = document.getElementById('umEmptySearchState');
                 if (emptyBox) {
                     emptyBox.style.display = (visibleCount === 0) ? 'block' : 'none';
+                }
+            }
+
+            function openBatchesModal() {
+                const m = document.getElementById('batchesModal');
+                if (m) m.style.display = 'flex';
+            }
+
+            function closeBatchesModal() {
+                const m = document.getElementById('batchesModal');
+                if (m) m.style.display = 'none';
+                resetBatchForm();
+            }
+
+            function editBatchItem(id, prefix, name) {
+                document.getElementById('editBatchId').value = id;
+                document.getElementById('newBatchPrefix').value = prefix;
+                document.getElementById('newBatchName').value = name;
+                document.getElementById('btnSaveBatch').textContent = 'Update';
+                document.getElementById('btnCancelBatchEdit').style.display = 'inline-block';
+                document.getElementById('newBatchName').focus();
+            }
+
+            function resetBatchForm() {
+                document.getElementById('editBatchId').value = '';
+                document.getElementById('newBatchPrefix').value = '';
+                document.getElementById('newBatchName').value = '';
+                document.getElementById('btnSaveBatch').textContent = 'Save';
+                document.getElementById('btnCancelBatchEdit').style.display = 'none';
+            }
+
+            async function submitAddBatch(e) {
+                e.preventDefault();
+                const editId = (document.getElementById('editBatchId').value || '').trim();
+                const prefix = (document.getElementById('newBatchPrefix').value || '').trim();
+                const name = (document.getElementById('newBatchName').value || '').trim();
+                const btn = document.getElementById('btnSaveBatch');
+                btn.disabled = true;
+                try {
+                    const url = editId ? '/users/batches/' + encodeURIComponent(editId) : '/users/batches';
+                    const method = editId ? 'PUT' : 'POST';
+                    const res = await fetch(url, {
+                        method,
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ prefix, name })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Could not save batch');
+                    window.location.reload();
+                } catch (err) {
+                    alert(err.message);
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            async function deleteBatchItem(id) {
+                if (!confirm('Remove this batch/class mapping?')) return;
+                try {
+                    const res = await fetch('/users/batches/' + encodeURIComponent(id), {
+                        method: 'DELETE',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Could not delete batch');
+                    window.location.reload();
+                } catch (err) {
+                    alert(err.message);
                 }
             }
 
@@ -2501,6 +2600,54 @@
                 }
             }
         </script>
+        <!-- Manage Batches Modal -->
+        <div id="batchesModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1200; align-items: center; justify-content: center; padding: 16px;">
+            <div style="background: #FFFFFF; border-radius: 14px; width: 100%; max-width: 520px; box-shadow: 0 20px 50px rgba(15,23,42,0.2); overflow: hidden;">
+                <div style="padding: 16px 20px; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #0F172A;">Manage Batches / Classes</h3>
+                        <p style="margin: 3px 0 0; font-size: 0.78rem; color: #64748B;">Map first 5 roll digits (e.g. 26111) to a class name (e.g. 11 JEE).</p>
+                    </div>
+                    <button type="button" onclick="closeBatchesModal()" style="background: none; border: none; font-size: 1.4rem; color: #64748B; cursor: pointer;">&times;</button>
+                </div>
+                <div style="padding: 16px 20px;">
+                    <form onsubmit="submitAddBatch(event)" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                        <input type="hidden" id="editBatchId" value="">
+                        <input type="text" id="newBatchPrefix" maxlength="5" pattern="\d{5}" required placeholder="First 5 digits (26111)"
+                            style="width: 170px; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem; font-family: 'JetBrains Mono', monospace;">
+                        <input type="text" id="newBatchName" required placeholder="Class name (e.g. 11 JEE)"
+                            style="flex: 1; min-width: 140px; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem;">
+                        <button type="submit" id="btnSaveBatch" class="btn-um-primary" style="padding: 8px 14px;">Save</button>
+                        <button type="button" id="btnCancelBatchEdit" onclick="resetBatchForm()" style="display: none; padding: 8px 12px; border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">Cancel</button>
+                    </form>
+                    <div style="max-height: 240px; overflow-y: auto; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <% const _modalBatches = (typeof batches !== 'undefined' && Array.isArray(batches)) ? batches : []; %>
+                        <% if (_modalBatches.length > 0) { %>
+                            <% _modalBatches.forEach(b => { %>
+                                <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid #F1F5F9;">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <code style="background: #F1F5F9; padding: 2px 7px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; color: #0F172A;"><%= b.prefix %></code>
+                                        <span style="font-size: 0.88rem; font-weight: 600; color: #334155;"><%= b.name %></span>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <button type="button"
+                                            data-id="<%= b._id %>"
+                                            data-prefix="<%= b.prefix %>"
+                                            data-name="<%= b.name %>"
+                                            onclick="editBatchItem(this.dataset.id, this.dataset.prefix, this.dataset.name)"
+                                            style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; border-radius: 6px; padding: 3px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Edit</button>
+                                        <button type="button" onclick="deleteBatchItem('<%= b._id %>')" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; border-radius: 6px; padding: 3px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Delete</button>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        <% } else { %>
+                            <div style="padding: 18px; text-align: center; color: #64748B; font-size: 0.84rem;">No batches added yet.</div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <%- include('partials/sidebar_end') %>
 </body>
 
