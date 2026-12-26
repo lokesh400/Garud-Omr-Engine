@@ -141,4 +141,46 @@ router.get('/api/public/reports/:roll', async (req, res) => {
     }
 });
 
+// Public JSON API for Garud Classes Parents App: fetch a student's evaluated OMR results by roll number
+router.get('/api/public/results/:roll', async (req, res) => {
+    try {
+        const roll = String(req.params.roll || '').trim();
+        if (!roll) {
+            return res.status(400).json({ success: false, error: 'Roll number is required.' });
+        }
+        const Submission = require('../models/Submission');
+        const Paper = require('../models/Paper');
+        const escaped = roll.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const subs = await Submission.find({
+            $or: [
+                { rollnumber: new RegExp(`^${escaped}$`, 'i') },
+                { rollNumber: new RegExp(`^${escaped}$`, 'i') }
+            ]
+        }).sort({ createdAt: -1 }).lean();
+
+        const paperIds = [...new Set(subs.map(s => String(s.paper_id || s.paperId || '')).filter(Boolean))];
+        const papers = await Paper.find({ _id: { $in: paperIds } }).select('title max_marks total_questions sections').lean();
+        const paperMap = {};
+        papers.forEach(p => { paperMap[String(p._id)] = p; });
+
+        const results = subs.map(s => {
+            const p = paperMap[String(s.paper_id || s.paperId || '')] || {};
+            const sec = s.section_scores || s.sectionScores || {};
+            return {
+                _id: String(s._id),
+                testName: p.title || s.paperTitle || 'OMR Test',
+                date: s.submitted_at || s.scannedAt || s.createdAt || null,
+                totalMarks: Number(s.total_marks !== undefined ? s.total_marks : (s.score || 0)),
+                maxMarks: Number(s.max_marks || p.max_marks || (p.total_questions ? p.total_questions * 4 : 720)),
+                percentage: Number(s.percentage || 0),
+                sections: sec
+            };
+        });
+
+        return res.json({ success: true, results });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message || 'Could not load results.' });
+    }
+});
+
 module.exports = router;
