@@ -159,7 +159,7 @@ router.get('/api/public/results/:roll', async (req, res) => {
         }).sort({ createdAt: -1 }).lean();
 
         const paperIds = [...new Set(subs.map(s => String(s.paper_id || s.paperId || '')).filter(Boolean))];
-        const papers = await Paper.find({ _id: { $in: paperIds } }).select('title max_marks total_questions sections').lean();
+        const papers = await Paper.find({ _id: { $in: paperIds } }).select('title max_marks total_questions sections answer_key').lean();
         const paperMap = {};
         papers.forEach(p => { paperMap[String(p._id)] = p; });
 
@@ -168,18 +168,67 @@ router.get('/api/public/results/:roll', async (req, res) => {
             const sec = s.section_scores || s.sectionScores || {};
             return {
                 _id: String(s._id),
+                paperId: String(s.paper_id || s.paperId || ''),
                 testName: p.title || s.paperTitle || 'OMR Test',
                 date: s.submitted_at || s.scannedAt || s.createdAt || null,
                 totalMarks: Number(s.total_marks !== undefined ? s.total_marks : (s.score || 0)),
                 maxMarks: Number(s.max_marks || p.max_marks || (p.total_questions ? p.total_questions * 4 : 720)),
                 percentage: Number(s.percentage || 0),
-                sections: sec
+                omrImageUrl: s.cloudinary_image_url || s.omrImageUrl || '',
+                sections: sec,
+                correctCount: Number(s.correct_count !== undefined ? s.correct_count : (s.correct || 0)),
+                wrongCount: Number(s.wrong_count !== undefined ? s.wrong_count : (s.wrong || 0)),
+                blankCount: Number(s.unattempted_count !== undefined ? s.unattempted_count : (s.unattempted || 0)),
+                answerKey: p.answer_key || [],
+                responses: s.answers || s.responses || s.student_answers || {}
             };
         });
 
         return res.json({ success: true, results });
     } catch (err) {
         return res.status(500).json({ success: false, error: err.message || 'Could not load results.' });
+    }
+});
+
+// Public JSON API for Garud Classes Parents App: submit a question report directly to Google Sheets
+router.post('/api/public/reports', async (req, res) => {
+    try {
+        const sheetUrl = getSheetUrl();
+        if (!sheetUrl || !sheetUrl.includes('script.google.com/macros/s/')) {
+            return res.status(503).json({ success: false, error: 'Report service is not configured.' });
+        }
+        const paperId = String((req.body && req.body.paperId) || '').trim();
+        const paperTitle = String((req.body && req.body.paperTitle) || '').trim();
+        const rollNumber = String((req.body && req.body.rollNumber) || '').trim();
+        const studentName = String((req.body && req.body.studentName) || rollNumber).trim();
+        const questionNumber = Number(req.body && req.body.questionNumber);
+        const claimedAnswer = String((req.body && req.body.claimedAnswer) || '').trim().toUpperCase();
+
+        if (!paperId || !rollNumber || !Number.isInteger(questionNumber) || questionNumber < 1 || !['A', 'B', 'C', 'D', 'BONUS'].includes(claimedAnswer)) {
+            return res.status(400).json({ success: false, error: 'Valid paper, roll number, question number, and option (A, B, C, D, or BONUS) are required.' });
+        }
+
+        const response = await fetch(sheetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'saveReport',
+                paperId,
+                paperTitle,
+                rollNumber,
+                studentName,
+                questionNumber,
+                claimedAnswer
+            }),
+            signal: AbortSignal.timeout(15000)
+        });
+        const data = await response.json();
+        if (!response.ok || !data || !data.success) {
+            throw new Error((data && data.error) || 'Could not submit report.');
+        }
+        return res.json({ success: true, message: 'Report submitted successfully.' });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message || 'Could not submit report.' });
     }
 });
 
