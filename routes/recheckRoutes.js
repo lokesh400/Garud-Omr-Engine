@@ -113,4 +113,32 @@ router.post('/recheck-requests/:rowIndex/resolve', requireAdmin, async (req, res
     }
 });
 
+// Public JSON API for Garud Classes Parents App: fetch a student's question reports by roll number
+router.get('/api/public/reports/:roll', async (req, res) => {
+    try {
+        const roll = String(req.params.roll || '').trim().toLowerCase();
+        if (!roll) {
+            return res.status(400).json({ success: false, error: 'Roll number is required.' });
+        }
+        const sheetUrl = getSheetUrl();
+        let reports = [];
+        if (sheetUrl && sheetUrl.includes('script.google.com/macros/s/')) {
+            const sep = sheetUrl.includes('?') ? '&' : '?';
+            const response = await fetch(`${sheetUrl}${sep}action=getReports`, {
+                headers: { 'User-Agent': 'OMR-Checker/1.0' },
+                signal: AbortSignal.timeout(12000)
+            });
+            const data = await response.json();
+            if (data && data.success && Array.isArray(data.reports)) {
+                reports = data.reports
+                    .filter(r => String(r.rollNumber || '').trim().toLowerCase() === roll)
+                    .reverse();
+            }
+        }
+        return res.json({ success: true, reports });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: err.message || 'Could not load reports.' });
+    }
+});
+
 module.exports = router;
